@@ -690,7 +690,7 @@
   var log = loadJSON(LS_LOG, null);
   if(!log || log.date !== todayStr()){
     log = { date:todayStr(), workSec:0, slackSec:0, mode:"work" };
-    saveJSON(LS_LOG, log);
+    saveJSON(LS_LOG, log, true);
   }
 
   var todos = loadJSON(LS_TODO, []);
@@ -975,7 +975,7 @@
   var health = loadJSON(LS_HEALTH, null);
   if(!health || health.date !== todayStr()){
     health = { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
-    saveJSON(LS_HEALTH, health);
+    saveJSON(LS_HEALTH, health, true);
   }
 
   function goals(){
