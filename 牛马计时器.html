@@ -182,6 +182,30 @@
   .guide-list li{font-size:13px;line-height:1.55;padding-left:20px;position:relative;}
   .guide-list li::before{content:"✓";position:absolute;left:0;color:var(--card-deep);font-weight:800;}
 
+  /* ===== 保存提示与存储告警 ===== */
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);
+    background:rgba(30,58,36,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:12px;
+    opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:9999;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .warn-bar{
+    display:none;background:#FFF3CD;border:1px solid #FFE082;color:#8A6D1E;border-radius:12px;
+    padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:12px;
+  }
+  .warn-bar.show{display:block;}
+  .save-state{font-size:11.5px;color:#5E8A66;margin-top:8px;}
+
+  /* 备份区 */
+  .backup-row{display:flex;gap:8px;margin-top:6px;}
+  .backup-row button{
+    flex:1;border:none;border-radius:10px;padding:9px 6px;font-size:12.5px;font-weight:700;cursor:pointer;
+    background:#E2F2E5;color:var(--ink);
+  }
+  .backup-box{width:100%;height:74px;margin-top:10px;border:1px solid #B9E6BE;border-radius:10px;
+    padding:8px;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical;background:#fff;color:var(--ink);}
+  .backup-tip{font-size:11px;color:#5E8A66;line-height:1.6;margin-top:8px;}
+
   /* ===== 设置弹窗 ===== */
   dialog{
     border:none;border-radius:20px;padding:22px 20px;width:min(360px,90vw);
@@ -211,6 +235,7 @@
 <div class="phone">
 
   <!-- 顶部 Tab -->
+  <div class="warn-bar" id="warnBar">⚠️ 当前浏览器禁止了本地存储，修改不会被保存。请换用系统浏览器（Edge/Chrome）打开，或在设置里用备份码保存数据。</div>
   <nav class="tabs">
     <button id="tabTimer" class="active" data-view="timer">🐂 牛马计时器</button>
     <button id="tabHealth" data-view="health">🥗 健康生活</button>
@@ -241,6 +266,7 @@
         <input type="text" id="todoInput" placeholder="加点牛马任务…">
         <button id="todoAdd">添加</button>
       </div>
+      <div class="save-state" id="saveState">修改会自动保存在本机浏览器</div>
     </div>
 
     <div class="panel dial-panel">
@@ -471,7 +497,19 @@
     <button class="btn-cancel" id="btnCancel">取消</button>
     <button class="btn-save" id="btnSave">保存</button>
   </div>
+
+  <div style="margin-top:20px;border-top:1px dashed #CDE9D2;padding-top:16px;">
+    <div style="font-size:14px;font-weight:800;margin-bottom:4px;">📦 数据备份与迁移</div>
+    <div class="backup-tip">记录只存在当前浏览器里。换手机、换浏览器或想长期留存时，导出备份码，在新环境中粘贴导入即可。</div>
+    <div class="backup-row">
+      <button id="btnExport">导出备份码</button>
+      <button id="btnImport">导入备份码</button>
+    </div>
+    <textarea class="backup-box" id="backupBox" placeholder="备份码会出现在这里；粘贴别人的备份码到此处后再点“导入备份码”"></textarea>
+  </div>
 </dialog>
+
+<div class="toast" id="toast">已保存</div>
 
 <script>
 (function(){
@@ -488,11 +526,51 @@
   };
 
   /* ---------- 读写 ---------- */
+  var LS_SAVE_TS = "cow_horse_saved_at";
+  var storageOK = true;
+
   function loadJSON(key, fallback){
     try{ var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
     catch(e){ return fallback; }
   }
-  function saveJSON(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+  function pad2(n){ return String(n).padStart(2, "0"); }
+
+  function renderSavedState(){
+    var el = document.getElementById("saveState");
+    if(!el) return;
+    if(!storageOK){ el.textContent = "⚠️ 本地存储不可用，修改无法保存"; return; }
+    var ts = loadJSON(LS_SAVE_TS, 0);
+    if(!ts){ el.textContent = "修改会自动保存在本机浏览器"; return; }
+    var d = new Date(ts);
+    el.textContent = "已保存 · " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) + "（仅本机此浏览器）";
+  }
+
+  var toastTimer = null;
+  function flashSaved(){
+    var t = document.getElementById("toast");
+    if(!t) return;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1400);
+  }
+
+  function saveJSON(key, val, silent){
+    try{
+      localStorage.setItem(key, JSON.stringify(val));
+      localStorage.setItem(LS_SAVE_TS, String(Date.now()));
+      storageOK = true;
+      document.getElementById("warnBar").classList.remove("show");
+      renderSavedState();
+      if(!silent) flashSaved();
+      return true;
+    }catch(e){
+      storageOK = false;
+      document.getElementById("warnBar").classList.add("show");
+      renderSavedState();
+      return false;
+    }
+  }
 
   var cfg = Object.assign({}, DEFAULTS, loadJSON(LS_CFG, {}));
 
@@ -594,7 +672,7 @@
       // 工作时段内
       if(log.mode === "slack"){ log.slackSec++; label = "正在摸鱼中"; roleEmoji = "🐟"; }
       else { log.workSec++; label = "正在搬砖中"; roleEmoji = "🐰"; }
-      saveJSON(LS_LOG, log);
+      saveJSON(LS_LOG, log, true);
       target = new Date(now);
       var ep = cfg.workEnd.split(":");
       target.setHours(+ep[0], +ep[1], 0, 0);
@@ -931,7 +1009,80 @@
   document.getElementById("tabTimer").onclick = function(){ switchView("timer"); };
   document.getElementById("tabHealth").onclick = function(){ switchView("health"); };
 
+  /* ---------- 备份与迁移 ---------- */
+  function collectBackup(){
+    return {
+      v:1,
+      at:Date.now(),
+      cfg:cfg,
+      todos:todos,
+      health:health,
+      slackCount:slackCount
+    };
+  }
+
+  document.getElementById("btnExport").onclick = function(){
+    var raw = JSON.stringify(collectBackup());
+    var code = "CHT1." + btoa(unescape(encodeURIComponent(raw)));
+    var box = document.getElementById("backupBox");
+    box.value = code;
+    box.focus(); box.select();
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(code);
+        flashSaved();
+      }
+    }catch(e){}
+  };
+
+  document.getElementById("btnImport").onclick = function(){
+    var box = document.getElementById("backupBox");
+    var code = (box.value || "").trim();
+    if(!code){ alert("请先粘贴备份码"); return; }
+    if(code.indexOf("CHT1.") === 0) code = code.slice(5);
+    var data = null;
+    try{ data = JSON.parse(decodeURIComponent(escape(atob(code)))); }
+    catch(e){ alert("备份码格式不正确，请完整复制后再试"); return; }
+    if(!data || typeof data !== "object"){ alert("备份码内容无法识别"); return; }
+
+    if(data.cfg && typeof data.cfg === "object"){ cfg = Object.assign({}, DEFAULTS, data.cfg); saveJSON(LS_CFG, cfg, true); }
+    if(Array.isArray(data.todos)){ todos = data.todos; saveJSON(LS_TODO, todos, true); }
+    if(data.health && typeof data.health === "object"){ health = data.health; saveJSON(LS_HEALTH, health, true); }
+    if(typeof data.slackCount === "number"){ slackCount = data.slackCount; saveJSON("cow_horse_slack_v1", slackCount, true); }
+
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+    flashSaved();
+    alert("导入完成，数据已覆盖为备份内容");
+  };
+
+  /* ---------- 多标签页同步 ---------- */
+  window.addEventListener("storage", function(e){
+    if(!e.key || e.key.indexOf("cow_horse") !== 0) return;
+    cfg = Object.assign({}, DEFAULTS, loadJSON(LS_CFG, {}));
+    var t = loadJSON(LS_TODO, todos);
+    if(Array.isArray(t)) todos = t;
+    var lg = loadJSON(LS_LOG, log);
+    if(lg && typeof lg === "object") log = lg;
+    var h = loadJSON(LS_HEALTH, health);
+    if(h && typeof h === "object") health = h;
+    var sc = loadJSON("cow_horse_slack_v1", slackCount);
+    if(typeof sc === "number") slackCount = sc;
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+  });
+
   /* ---------- 启动 ---------- */
+  (function checkStorage(){
+    try{
+      localStorage.setItem("__cht_probe", "1");
+      localStorage.removeItem("__cht_probe");
+      storageOK = true;
+    }catch(e){
+      storageOK = false;
+      document.getElementById("warnBar").classList.add("show");
+    }
+  })();
+  renderSavedState();
+
   fillSelect(document.getElementById("foodSel"), FOOD_DB);
   fillSelect(document.getElementById("exSel"), EX_DB);
   renderHeader();
