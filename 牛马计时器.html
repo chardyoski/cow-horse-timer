@@ -155,6 +155,63 @@
   .cat-row:last-child{border-bottom:none;}
   .cat-row .r{color:#5E8A66;}
 
+  /* ===== 日期选择条 ===== */
+  .daybar{
+    display:flex;align-items:center;gap:8px;padding:10px 10px;position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+  }
+  .day-nav{
+    width:34px;height:34px;flex:none;border:1px solid #DFF0E2;background:#F5FBF6;color:var(--card-deep);
+    border-radius:11px;font-size:18px;line-height:1;cursor:pointer;
+  }
+  .day-nav:disabled{opacity:.35;cursor:default;}
+  .day-mid{flex:1;min-width:0;text-align:center;}
+  .day-main{font-size:14.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .day-sub{font-size:11px;color:#5E8A66;margin-top:2px;}
+  .day-pick{
+    position:relative;flex:none;width:38px;height:34px;display:flex;align-items:center;justify-content:center;
+    background:#F5FBF6;border:1px solid #DFF0E2;border-radius:11px;font-size:15px;cursor:pointer;overflow:hidden;
+  }
+  .day-pick input{
+    position:absolute;inset:0;opacity:0;width:100%;height:100%;border:none;padding:0;cursor:pointer;
+  }
+  .day-today{
+    flex:none;height:34px;padding:0 10px;border:none;border-radius:11px;background:var(--card);color:#fff;
+    font-size:12.5px;font-weight:700;cursor:pointer;
+  }
+  .day-today.off{display:none;}
+
+  /* ===== 统计与分析 ===== */
+  .range-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .chip{
+    border:1px solid #DFF0E2;background:#F5FBF6;color:#3B7A46;border-radius:999px;padding:6px 12px;
+    font-size:12.5px;font-weight:700;cursor:pointer;
+  }
+  .chip.on{background:var(--card);color:#fff;border-color:var(--card);}
+  .range-tip{font-size:11.5px;color:#5E8A66;}
+  .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+  .stat-grid .st{background:#F3FBF4;border-radius:14px;padding:10px 10px 9px;min-width:0;}
+  .stat-grid .st .v{font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap;}
+  .stat-grid .st .v small{font-size:11px;font-weight:600;color:#5E8A66;margin-left:2px;}
+  .stat-grid .st .l{font-size:11px;color:#5E8A66;margin-top:3px;}
+  .chart-block{margin-bottom:14px;}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink);margin-bottom:7px;}
+  .chart-head span{font-size:11.5px;color:#5E8A66;}
+  .chart{position:relative;display:flex;align-items:flex-end;gap:3px;height:82px;padding:0 1px;margin-top:18px;}
+  .chart .goal-line{position:absolute;left:0;right:0;border-top:1px dashed #C9E6CE;pointer-events:none;}
+  .chart .goal-line b{position:absolute;left:0;top:-14px;font-size:9.5px;color:#8FB99A;font-weight:600;}
+  .chart .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;}
+  .chart .col i{display:block;width:100%;border-radius:4px 4px 2px 2px;background:var(--card-light);min-height:2px;}
+  .chart .col.empty i{background:#E8EFE9;}
+  .chart .col.over i{background:#F2B04A;}
+  .chart .col.sel i{background:var(--card-deep);box-shadow:0 0 0 2px #2E7D32 inset;}
+  .chart .col.today-x{outline:1px dashed #9FD3A5;outline-offset:1px;border-radius:5px;}
+  .axis{display:flex;gap:3px;margin-top:5px;margin-bottom:4px;}
+  .axis span{flex:1;min-width:0;text-align:center;font-size:9.5px;color:#8FB99A;white-space:nowrap;}
+  .advice-list{list-style:none;display:flex;flex-direction:column;gap:7px;}
+  .advice-list li{font-size:12.5px;line-height:1.6;color:#33553A;background:#F6FBF7;border-radius:11px;padding:9px 11px;}
+  .advice-list li b{color:var(--card-deep);}
+
   /* 录入行 */
   .add-row{display:flex;gap:8px;margin-bottom:10px;}
   .add-row select,.add-row input{
@@ -414,6 +471,21 @@
   <!-- ===== 视图：健康生活 ===== -->
   <div id="view-health" class="view">
 
+    <!-- 日期选择条 -->
+    <div class="h-card daybar">
+      <button class="day-nav" id="dayPrev" title="前一天">‹</button>
+      <div class="day-mid">
+        <div class="day-main" id="dayLabel">—</div>
+        <div class="day-sub" id="dayTag">今天</div>
+      </div>
+      <button class="day-nav" id="dayNext" title="后一天">›</button>
+      <label class="day-pick">
+        📅
+        <input type="date" id="dayPick">
+      </label>
+      <button class="day-today" id="dayToday">今天</button>
+    </div>
+
     <!-- 推荐食谱 -->
     <div class="h-card">
       <h2><span class="emo">🍱</span>今日推荐食谱</h2>
@@ -456,9 +528,10 @@
       <div class="h-note">依据《中国居民膳食指南（2022）》平衡膳食宝塔（1600–2400kcal 水平）：全天蔬菜 300–500g、水果 200–350g、奶及奶制品 300–500g、动物性食物 120–200g、油 25–30g、盐 &lt;5g、饮水 1500–1700ml；深色蔬菜应占蔬菜一半以上。</div>
     </div>
 
-    <!-- 今日饮食录入 -->
+    <!-- 饮食录入（可选日期） -->
     <div class="h-card">
-      <h2><span class="emo">🍽️</span>今日饮食记录</h2>
+      <h2><span class="emo">🍽️</span><span id="foodTitle">今日饮食记录</span></h2>
+      <div class="h-note" id="dayHint" style="display:none;margin:-4px 0 10px;"></div>
       <div class="add-row">
         <div class="food-pick">
           <input type="text" id="foodSearch" placeholder="搜食物，如 鸡胸肉、米饭、苹果" autocomplete="off">
@@ -500,7 +573,7 @@
 
       <div style="margin-top:14px;" id="catSummary"></div>
       <div class="add-row" style="margin-top:10px;">
-        <input type="number" id="waterMl" min="0" placeholder="今日饮水 ml">
+        <input type="number" id="waterMl" min="0" placeholder="加饮水 ml">
         <button id="waterAdd">记饮水</button>
       </div>
     </div>
@@ -517,9 +590,9 @@
       <div class="h-note">一日搭配示例：晨起快走 20 分钟 + 下班后慢跑 / 骑行 30 分钟 + 睡前拉伸或瑜伽 10 分钟。</div>
     </div>
 
-    <!-- 今日运动录入 -->
+    <!-- 运动录入（可选日期） -->
     <div class="h-card">
-      <h2><span class="emo">🚴</span>今日运动记录</h2>
+      <h2><span class="emo">🚴</span><span id="exTitle">今日运动记录</span></h2>
       <div class="ex-summary">
         <div class="s"><div class="v" id="exMin">0</div><div class="l">运动时长(分)</div></div>
         <div class="s"><div class="v" id="exKcal">0</div><div class="l">估算消耗(kcal)</div></div>
@@ -540,6 +613,43 @@
       </div>
       <ul class="rec-list" id="exList"></ul>
       <div class="h-note" id="exEmpty" class="rec-empty">还没有运动记录。共 74 种常见运动，输入名称或类别（有氧/力量/球类/户外）搜索；消耗按 MET×体重×时长估算，体重可在右上角设置中修改。</div>
+    </div>
+
+    <!-- 统计与分析 -->
+    <div class="h-card">
+      <h2><span class="emo">📊</span>统计与分析</h2>
+      <div class="range-row">
+        <button class="chip on" data-range="7">近 7 天</button>
+        <button class="chip" data-range="14">近 14 天</button>
+        <button class="chip" data-range="30">近 30 天</button>
+        <span class="range-tip" id="rangeTip"></span>
+      </div>
+
+      <div class="stat-grid" id="statGrid"></div>
+
+      <div class="chart-block">
+        <div class="chart-head"><b>每日热量摄入（kcal）</b><span id="chartKcalAvg"></span></div>
+        <div class="chart" id="chartKcal"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><b>每日蛋白质（g）</b><span id="chartProtAvg"></span></div>
+        <div class="chart" id="chartProt"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><b>每日饮水（ml）</b><span id="chartWaterAvg"></span></div>
+        <div class="chart" id="chartWater"></div>
+      </div>
+      <div class="chart-block">
+        <div class="chart-head"><b>每日运动（分钟）</b><span id="chartExAvg"></span></div>
+        <div class="chart" id="chartEx"></div>
+      </div>
+      <div class="h-note">点柱子可直接跳到那一天。柱子虚线为推荐目标；灰色表示当天没有记录。</div>
+
+      <div class="chart-head" style="margin-top:16px;"><b>膳食宝塔九类 · 日均分量</b><span id="catRangeTip"></span></div>
+      <div id="catAnalysis"></div>
+
+      <div class="chart-head" style="margin-top:16px;"><b>小结与建议</b></div>
+      <ul class="advice-list" id="adviceList"></ul>
     </div>
 
   </div><!-- /view-health -->
@@ -1256,10 +1366,47 @@
     "蛋":[40,60], "瘦肉禽":[40,75], "水产":[40,75], "大豆":[25,35], "大豆坚果":[25,35]
   };
 
-  var health = loadJSON(LS_HEALTH, null);
-  if(!health || health.date !== todayStr()){
-    health = { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
-    saveJSON(LS_HEALTH, health, true);
+  /* ---------- 健康数据：按日期存档 ---------- */
+  var LS_HDB = "cow_horse_health_db_v1";
+  var hdb = loadJSON(LS_HDB, null);
+  if(!hdb || typeof hdb !== "object" || Array.isArray(hdb)) hdb = {};
+
+  function emptyDay(){ return { foods:[], ex:[], water:0, steps:0 }; }
+
+  // 旧版「只有今天」的数据迁移进历史库
+  (function(){
+    var lg = loadJSON(LS_HEALTH, null);
+    if(lg && typeof lg === "object" && typeof lg.date === "string" && !hdb[lg.date]){
+      var f = Array.isArray(lg.foods) ? lg.foods : [];
+      var e = Array.isArray(lg.ex) ? lg.ex : [];
+      if(f.length || e.length || (+lg.water > 0) || (+lg.steps > 0)){
+        hdb[lg.date] = { foods:f, ex:e, water:+lg.water || 0, steps:+lg.steps || 0 };
+        try{ localStorage.setItem(LS_HDB, JSON.stringify(hdb)); }catch(err){}
+      }
+    }
+  })();
+
+  function dayRec(d){
+    var r = hdb[d];
+    if(!r || typeof r !== "object") r = hdb[d] = emptyDay();
+    if(!Array.isArray(r.foods)) r.foods = [];
+    if(!Array.isArray(r.ex)) r.ex = [];
+    r.water = +r.water || 0;
+    r.steps = +r.steps || 0;
+    return r;
+  }
+
+  var viewDate = todayStr();       // 当前查看的日期
+  var health = dayRec(viewDate);   // 当前查看那天的记录（引用）
+
+  function saveDay(){
+    hdb[viewDate] = health;
+    saveJSON(LS_HDB, hdb);
+  }
+  function hasAny(d){
+    var r = hdb[d];
+    if(!r) return false;
+    return (r.foods && r.foods.length) || (r.ex && r.ex.length) || (+r.water > 0) || (+r.steps > 0);
   }
 
   function goals(){
@@ -1453,7 +1600,7 @@
       var meta = document.createElement("span"); meta.className = "meta";
       meta.textContent = it.g + "g · " + Math.round(f.kcal*it.g/100) + "kcal";
       var del = document.createElement("button"); del.className = "del"; del.textContent = "×";
-      del.onclick = function(){ health.foods.splice(i,1); saveJSON(LS_HEALTH, health); renderHealth(); };
+      del.onclick = function(){ health.foods.splice(i,1); saveDay(); renderHealth(); };
       li.appendChild(nm); li.appendChild(meta); li.appendChild(del);
       box.appendChild(li);
     });
@@ -1505,7 +1652,7 @@
       var meta = document.createElement("span"); meta.className = "meta";
       meta.textContent = it.min + " 分" + ((+cfg.weight > 0) ? (" · " + Math.round(burn) + "kcal") : "");
       var del = document.createElement("button"); del.className = "del"; del.textContent = "×";
-      del.onclick = function(){ health.ex.splice(i,1); saveJSON(LS_HEALTH, health); renderHealth(); };
+      del.onclick = function(){ health.ex.splice(i,1); saveDay(); renderHealth(); };
       li.appendChild(nm); li.appendChild(meta); li.appendChild(del);
       box.appendChild(li);
     });
@@ -1515,16 +1662,279 @@
     document.getElementById("exSteps").textContent = health.steps;
   }
 
-  function renderHealth(){ renderFoods(); renderEx(); }
+  function renderHealth(){ renderDateBar(); renderFoods(); renderEx(); renderStats(); }
 
-  /* 录入事件 */
+  /* ---------- 日期游标 ---------- */
+  var WD = ["周日","周一","周二","周三","周四","周五","周六"];
+
+  function dateKey(d){
+    return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+  }
+  function parseKey(k){
+    var p = k.split("-");
+    return new Date(+p[0], (+p[1])-1, +p[2]);
+  }
+  function shiftKey(k, n){
+    var d = parseKey(k);
+    d.setDate(d.getDate() + n);
+    return dateKey(d);
+  }
+  function cnDate(k){
+    var d = parseKey(k);
+    return (d.getMonth()+1) + "月" + d.getDate() + "日";
+  }
+  function cnFull(k){
+    var d = parseKey(k);
+    return d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日 " + WD[d.getDay()];
+  }
+  function isFuture(k){ return k > todayStr(); }
+
+  function goDate(k){
+    if(isFuture(k)) return;
+    viewDate = k;
+    health = dayRec(viewDate);
+    renderHealth();
+  }
+
+  function renderDateBar(){
+    var t = todayStr();
+    document.getElementById("dayLabel").textContent = cnFull(viewDate);
+    var tag;
+    if(viewDate === t) tag = "今天 · 记录会实时保存";
+    else if(viewDate === shiftKey(t,-1)) tag = "昨天（可补记）";
+    else tag = (t > viewDate ? "历史记录（可补记）" : "");
+    document.getElementById("dayTag").textContent = tag;
+    document.getElementById("dayPick").value = viewDate;
+    document.getElementById("dayPick").max = t;
+    document.getElementById("dayNext").disabled = (viewDate >= t);
+    document.getElementById("dayToday").classList.toggle("off", viewDate === t);
+
+    var isToday = viewDate === t;
+    document.getElementById("foodTitle").textContent = isToday ? "今日饮食记录" : (cnDate(viewDate) + " 饮食记录");
+    document.getElementById("exTitle").textContent = isToday ? "今日运动记录" : (cnDate(viewDate) + " 运动记录");
+    var hint = document.getElementById("dayHint");
+    if(isToday){ hint.style.display = "none"; }
+    else{
+      hint.style.display = "block";
+      hint.textContent = "正在查看 " + cnDate(viewDate) + "：下面新增的食物/饮水/运动都会记到这一天。";
+    }
+  }
+
+  document.getElementById("dayPrev").onclick = function(){ goDate(shiftKey(viewDate,-1)); };
+  document.getElementById("dayNext").onclick = function(){ goDate(shiftKey(viewDate,1)); };
+  document.getElementById("dayToday").onclick = function(){ goDate(todayStr()); };
+  document.getElementById("dayPick").onchange = function(){
+    var v = this.value;
+    if(!v) return;
+    if(v > todayStr()){ this.value = viewDate; alert("只能查看和补记到今天为止的日期"); return; }
+    goDate(v);
+  };
+
+  /* ---------- 统计与分析 ---------- */
+  var statRange = 7;
+
+  function recTotals(r){
+    var t = {kcal:0, p:0, f:0, c:0, fib:0, exMin:0, exKcal:0, cat:{}, water:0, steps:0};
+    if(!r) return t;
+    (r.foods || []).forEach(function(it){
+      var fd = FOOD_DB[it.idx]; if(!fd) return;
+      var k = it.g/100;
+      t.kcal += fd.kcal*k; t.p += fd.p*k; t.f += fd.f*k; t.c += fd.c*k; t.fib += fd.fib*k;
+      t.cat[fd.cat] = (t.cat[fd.cat]||0) + it.g;
+    });
+    (r.ex || []).forEach(function(it){
+      var e = EX_DB[it.idx]; if(!e) return;
+      t.exMin += it.min;
+      t.exKcal += e.met * (+cfg.weight || 0) * (it.min/60);
+    });
+    t.water = r.water || 0;
+    t.steps = r.steps || 0;
+    return t;
+  }
+
+  function rangeKeys(n){
+    var out = [];
+    for(var i = n-1; i >= 0; i--) out.push(shiftKey(todayStr(), -i));
+    return out;
+  }
+
+  function weekLabel(k){
+    var d = parseKey(k);
+    return (d.getMonth()+1) + "/" + d.getDate();
+  }
+
+  function renderChart(elId, keys, vals, goal, unit){
+    var box = document.getElementById(elId);
+    box.innerHTML = "";
+    var maxData = 0;
+    vals.forEach(function(v){ if(v > maxData) maxData = v; });
+    var max = Math.max(maxData * 1.1, goal > 0 ? goal * 0.4 : 0, 1);
+    if(goal > 0){
+      var visible = goal <= max * 1.02;
+      var gl = document.createElement("div");
+      gl.className = "goal-line";
+      gl.style.bottom = visible ? (goal/max*100) + "%" : "100%";
+      var gb = document.createElement("b");
+      gb.textContent = "目标 " + goal + (unit || "") + (visible ? "" : " ↑");
+      gl.appendChild(gb);
+      box.appendChild(gl);
+    }
+    keys.forEach(function(k, i){
+      var v = vals[i];
+      var col = document.createElement("div");
+      col.className = "col" + (v > 0 ? "" : " empty") + (goal > 0 && v > goal*1.1 ? " over" : "") +
+                      (k === viewDate ? " sel" : "") + (k === todayStr() ? " today-x" : "");
+      col.title = cnDate(k) + "：" + Math.round(v) + (unit || "");
+      var bar = document.createElement("i");
+      bar.style.height = (v > 0 ? Math.max(4, v/max*100) : 2) + "%";
+      col.appendChild(bar);
+      col.onclick = function(){ goDate(k); window.scrollTo({ top:0, behavior:"smooth" }); };
+      box.appendChild(col);
+    });
+
+    var axis = document.createElement("div");
+    axis.className = "axis";
+    var step = keys.length > 14 ? 5 : (keys.length > 7 ? 2 : 1);
+    keys.forEach(function(k, i){
+      var sp = document.createElement("span");
+      sp.textContent = (i % step === 0 || i === keys.length-1) ? weekLabel(k) : "";
+      axis.appendChild(sp);
+    });
+    box.parentNode.insertBefore(axis, box.nextSibling);
+    // 清掉上一次的坐标轴
+    var all = box.parentNode.querySelectorAll(".axis");
+    if(all.length > 1) all[0].parentNode.removeChild(all[0]);
+  }
+
+  function renderStats(){
+    var g = goals();
+    var keys = rangeKeys(statRange);
+    var rows = keys.map(function(k){ return { k:k, t:recTotals(hdb[k]), rec:hasAny(k) }; });
+
+    var recDays = 0, sumK = 0, kDays = 0, sumP = 0, pDays = 0, sumW = 0, wDays = 0, sumEx = 0, exDays = 0, sumSteps = 0, stDays = 0;
+    rows.forEach(function(r){
+      if(r.rec) recDays++;
+      if(r.t.kcal > 0){ sumK += r.t.kcal; kDays++; }
+      if(r.t.p > 0){ sumP += r.t.p; pDays++; }
+      if(r.t.water > 0){ sumW += r.t.water; wDays++; }
+      if(r.t.exMin > 0){ sumEx += r.t.exMin; exDays++; }
+      if(r.t.steps > 0){ sumSteps += r.t.steps; stDays++; }
+    });
+
+    // 连续记录天数（从今天往前）
+    var streak = 0, curKey = todayStr();
+    while(hasAny(curKey)){ streak++; curKey = shiftKey(curKey,-1); }
+
+    var avgK = kDays ? sumK/kDays : 0;
+    var avgP = pDays ? sumP/pDays : 0;
+    var avgW = wDays ? sumW/wDays : 0;
+    var avgEx = statRange ? sumEx/statRange : 0;
+
+    document.getElementById("rangeTip").textContent = "统计区间 " + weekLabel(keys[0]) + " – " + weekLabel(keys[keys.length-1]);
+
+    var cells = [
+      ["记录天数", recDays + "<small>/" + statRange + " 天</small>", "有任意记录的天数"],
+      ["连续记录", streak + "<small>天</small>", "从今天往前连续"],
+      ["平均热量", (kDays ? Math.round(avgK) : "—") + (kDays ? "<small>kcal</small>" : ""), kDays ? "按有饮食记录的天平均" : "还没有饮食记录"],
+      ["平均蛋白", (pDays ? avgP.toFixed(0) : "—") + (pDays ? "<small>g</small>" : ""), kDays ? "目标 " + (g.prot||"—") + "g/天" : "还没有饮食记录"],
+      ["日均饮水", (wDays ? Math.round(sumW/wDays) : "—") + (wDays ? "<small>ml</small>" : ""), "记录 " + wDays + " 天 · 目标 " + g.water + "ml"],
+      ["运动总时长", (exDays ? Math.round(sumEx) : "—") + (exDays ? "<small>分钟</small>" : ""), "记录 " + exDays + " 天 · 日均 " + Math.round(avgEx) + " 分"],
+      ["步数日均", (stDays ? Math.round(sumSteps/stDays).toLocaleString() : "—"), "记录 " + stDays + " 天 · 推荐 6000 步"],
+      ["运动消耗", (exDays && +cfg.weight > 0 ? Math.round(rows.reduce(function(a,r){ return a + r.t.exKcal; },0)) : "—") + (exDays && +cfg.weight > 0 ? "<small>kcal</small>" : ""), +cfg.weight > 0 ? "MET×体重估算" : "设置体重后可估算"]
+    ];
+    var grid = document.getElementById("statGrid");
+    grid.innerHTML = "";
+    cells.forEach(function(c){
+      var d = document.createElement("div"); d.className = "st";
+      var v = document.createElement("div"); v.className = "v"; v.innerHTML = c[1];
+      var l = document.createElement("div"); l.className = "l"; l.textContent = c[0];
+      var s = document.createElement("div"); s.className = "l"; s.style.opacity = ".8"; s.textContent = c[2];
+      d.appendChild(v); d.appendChild(l); d.appendChild(s);
+      grid.appendChild(d);
+    });
+
+    document.getElementById("chartKcalAvg").textContent = (kDays ? "平均 " + Math.round(avgK) + " kcal" : "暂无数据") + (g.hasKcal ? " · 目标 " + g.kcal : "");
+    document.getElementById("chartProtAvg").textContent = (pDays ? "平均 " + avgP.toFixed(0) + " g" : "暂无数据") + (g.prot ? " · 目标 " + g.prot + " g" : "");
+    document.getElementById("chartWaterAvg").textContent = (wDays ? "平均 " + Math.round(avgW) + " ml" : "暂无数据") + " · 目标 " + g.water + " ml";
+    document.getElementById("chartExAvg").textContent = (exDays ? "合计 " + Math.round(sumEx) + " 分钟" : "暂无数据") + " · 建议每天 30 分";
+
+    renderChart("chartKcal", keys, rows.map(function(r){ return r.t.kcal; }), g.kcal, " kcal");
+    renderChart("chartProt", keys, rows.map(function(r){ return r.t.p; }), g.prot, " g");
+    renderChart("chartWater", keys, rows.map(function(r){ return r.t.water; }), g.water, " ml");
+    renderChart("chartEx", keys, rows.map(function(r){ return r.t.exMin; }), 30, " 分钟");
+
+    // 九类日均
+    var catSum = {}, foodDays = kDays || 1;
+    rows.forEach(function(r){
+      Object.keys(r.t.cat).forEach(function(c){ catSum[c] = (catSum[c]||0) + r.t.cat[c]; });
+    });
+    document.getElementById("catRangeTip").textContent = kDays ? "按有饮食记录的 " + kDays + " 天平均" : "还没有饮食记录";
+    var cbox = document.getElementById("catAnalysis");
+    cbox.innerHTML = "";
+    Object.keys(CAT_GOAL).forEach(function(cat){
+      var avg = (catSum[cat]||0) / foodDays;
+      var rg = CAT_GOAL[cat];
+      var rowEl = document.createElement("div"); rowEl.className = "cat-row";
+      var l = document.createElement("span"); l.textContent = cat;
+      var r = document.createElement("span"); r.className = "r";
+      var status, color;
+      if(!kDays){ status = "—"; color = "#9FB8A6"; }
+      else if(avg < rg[0]){ status = "偏少"; color = "#D98C2B"; }
+      else if(avg > rg[1] * 1.4){ status = "偏多"; color = "#C0524E"; }
+      else { status = "达标"; color = "#3B7A46"; }
+      r.innerHTML = Math.round(avg) + "g · 推荐 " + rg[0] + "–" + rg[1] + "g · <b style='color:" + color + "'>" + status + "</b>";
+      rowEl.appendChild(l); rowEl.appendChild(r); cbox.appendChild(rowEl);
+    });
+
+    // 建议
+    var tips = [];
+    if(!kDays){
+      tips.push("<b>先记录起来</b>：在「饮食记录」里搜索食物并填克数，热量、蛋白质和宝塔九类会自动算出来，这里就会给出趋势和建议。");
+    }else{
+      var enough = kDays >= Math.ceil(statRange * 0.6);
+      if(!enough) tips.push("<b>记录还不完整</b>：区间里只有 " + kDays + " 天有饮食记录，下面的热量和营养判断会偏低，仅供参考；连续记 3–5 天后再看更准。");
+      if(g.hasKcal && enough){
+        if(avgK > g.kcal * 1.1) tips.push("<b>热量偏高</b>：日均 " + Math.round(avgK) + " kcal，高于目标 " + g.kcal + " kcal，建议先减掉含糖饮料和油炸类，再把主食减约 1/5。");
+        else if(avgK < g.kcal * 0.75) tips.push("<b>热量偏低</b>：日均只有 " + Math.round(avgK) + " kcal，长期低于目标 " + g.kcal + " kcal 容易乏力、掉肌肉，可加一份主食或奶类。");
+        else tips.push("<b>热量控制得不错</b>：日均 " + Math.round(avgK) + " kcal，落在目标 " + g.kcal + " kcal 附近。");
+      }
+      if(g.prot > 0 && avgP < g.prot * 0.8 && enough) tips.push("<b>蛋白质不足</b>：日均 " + avgP.toFixed(0) + " g，低于建议 " + g.prot + " g。可每天加 1 个蛋 + 300ml 奶，或把一餐的肉/鱼提到 75g。");
+      var lowDays = statRange - wDays;
+      if(wDays < statRange) tips.push("<b>饮水有 " + lowDays + " 天没记</b>：目标 " + g.water + "ml/天，喝水少的直接表现是下午犯困、头痛，建议桌上放个 500ml 杯子，喝满 3 杯。");
+      else if(avgW < g.water * 0.8) tips.push("<b>饮水偏少</b>：日均 " + Math.round(avgW) + "ml，低于目标 " + g.water + "ml，建议再补 2–3 杯。");
+      var vegAvg = (catSum["蔬菜"]||0)/foodDays, fruitAvg = (catSum["水果"]||0)/foodDays, milkAvg = (catSum["奶"]||0)/foodDays;
+      if(vegAvg < 300) tips.push("<b>蔬菜偏少</b>：日均 " + Math.round(vegAvg) + "g，指南推荐 300–500g 且深色占一半。午晚各加一小盘西兰花/菠菜即可达标。");
+      if(fruitAvg < 200) tips.push("<b>水果偏少</b>：日均 " + Math.round(fruitAvg) + "g，推荐 200–350g，约等于 1 个苹果 + 半根香蕉。");
+      if(milkAvg < 300) tips.push("<b>奶类偏少</b>：日均 " + Math.round(milkAvg) + "g，推荐 300–500g。早餐 300ml 纯牛奶是最省事的补法，同时补钙和蛋白。");
+      if(sumEx < 150) tips.push("<b>运动量不够</b>：区间内累计 " + Math.round(sumEx) + " 分钟，指南是每周 150 分钟中等强度（约每天 22 分钟快走），还差 " + Math.max(0, 150 - Math.round(sumEx)) + " 分钟。");
+      else tips.push("<b>运动量达标</b>：区间内累计 " + Math.round(sumEx) + " 分钟，继续保持；每周再加 2 次力量训练（深蹲、俯卧撑）会更好。");
+      if(stDays && (sumSteps/stDays) < 6000) tips.push("<b>步数偏少</b>：日均 " + Math.round(sumSteps/stDays) + " 步，推荐 6000 步以上，通勤路上多走两站最省时间。");
+    }
+    var list = document.getElementById("adviceList");
+    list.innerHTML = "";
+    tips.forEach(function(t){
+      var li = document.createElement("li"); li.innerHTML = t; list.appendChild(li);
+    });
+  }
+
+  var rangeBtns = document.querySelectorAll(".range-row .chip");
+  Array.prototype.forEach.call(rangeBtns, function(b){
+    b.onclick = function(){
+      Array.prototype.forEach.call(rangeBtns, function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      statRange = +b.getAttribute("data-range");
+      renderStats();
+    };
+  });
+
+  /* 录入事件（写入当前所选日期） */
   document.getElementById("foodAdd").onclick = function(){
     var idx = +document.getElementById("foodSel").value;
     var g = parseFloat(document.getElementById("foodG").value);
     if(idx < 0 || !FOOD_DB[idx]){ alert("请先在上面的搜索框里选中一种食物"); return; }
     if(!g || g <= 0){ alert("请填写食用重量（克）"); return; }
     health.foods.push({idx:idx, g:Math.round(g*10)/10});
-    saveJSON(LS_HEALTH, health);
+    saveDay();
     document.getElementById("foodG").value = "";
     renderHealth();
   };
@@ -1532,7 +1942,7 @@
     var ml = parseFloat(document.getElementById("waterMl").value);
     if(ml > 0){
       health.water += Math.round(ml);
-      saveJSON(LS_HEALTH, health);
+      saveDay();
       document.getElementById("waterMl").value = "";
       renderHealth();
     }
@@ -1543,7 +1953,7 @@
     if(idx < 0 || !EX_DB[idx]){ alert("请先在上面的搜索框里选中一项运动"); return; }
     if(!min || min <= 0){ alert("请填写运动时长（分钟）"); return; }
     health.ex.push({idx:idx, min:Math.round(min)});
-    saveJSON(LS_HEALTH, health);
+    saveDay();
     document.getElementById("exMinIn").value = "";
     renderHealth();
   };
@@ -1551,7 +1961,7 @@
     var s = parseInt(document.getElementById("exStepsIn").value);
     if(!isNaN(s) && s >= 0){
       health.steps = s;
-      saveJSON(LS_HEALTH, health);
+      saveDay();
       document.getElementById("exStepsIn").value = "";
       renderHealth();
     }
@@ -1571,11 +1981,12 @@
   /* ---------- 备份与迁移 ---------- */
   function collectBackup(){
     return {
-      v:1,
+      v:2,
       at:Date.now(),
       cfg:cfg,
       todos:todos,
       health:health,
+      hdb:hdb,
       slackCount:slackCount
     };
   }
@@ -1606,7 +2017,13 @@
 
     if(data.cfg && typeof data.cfg === "object"){ cfg = Object.assign({}, DEFAULTS, data.cfg); saveJSON(LS_CFG, cfg, true); }
     if(Array.isArray(data.todos)){ todos = data.todos; saveJSON(LS_TODO, todos, true); }
-    if(data.health && typeof data.health === "object"){ health = data.health; saveJSON(LS_HEALTH, health, true); }
+    if(data.hdb && typeof data.hdb === "object" && !Array.isArray(data.hdb)){
+      hdb = data.hdb; saveJSON(LS_HDB, hdb, true);
+    }else if(data.health && typeof data.health === "object" && data.health.date){
+      hdb[data.health.date] = { foods:data.health.foods||[], ex:data.health.ex||[], water:+data.health.water||0, steps:+data.health.steps||0 };
+      saveJSON(LS_HDB, hdb, true);
+    }
+    viewDate = todayStr(); health = dayRec(viewDate);
     if(typeof data.slackCount === "number"){ slackCount = data.slackCount; saveJSON("cow_horse_slack_v1", slackCount, true); }
 
     renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
@@ -1621,13 +2038,13 @@
     cfg = Object.assign({}, DEFAULTS);
     todos = [];
     log = { date:todayStr(), workSec:0, slackSec:0, mode:"work", lastTickAt:Date.now() };
-    health = { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
+    hdb = {}; viewDate = todayStr(); health = dayRec(viewDate);
     slackCount = 0;
 
     saveJSON(LS_CFG, cfg, true);
     saveJSON(LS_TODO, todos, true);
     saveJSON(LS_LOG, log, true);
-    saveJSON(LS_HEALTH, health, true);
+    saveJSON(LS_HDB, hdb, true);
     saveJSON("cow_horse_slack_v1", slackCount, true);
 
     renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
@@ -1650,8 +2067,8 @@
     if(Array.isArray(t)) todos = t;
     var lg = loadJSON(LS_LOG, log);
     if(lg && typeof lg === "object") log = lg;
-    var h = loadJSON(LS_HEALTH, health);
-    if(h && typeof h === "object") health = h;
+    var hd = loadJSON(LS_HDB, null);
+    if(hd && typeof hd === "object" && !Array.isArray(hd)){ hdb = hd; health = dayRec(viewDate); }
     var sc = loadJSON("cow_horse_slack_v1", slackCount);
     if(typeof sc === "number") slackCount = sc;
     renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
@@ -1733,7 +2150,8 @@
   }
 
   function buildPayload(){
-    return { v:1, at:Date.now(), cfg:cfg, todos:todos, log:log, health:health, slackCount:slackCount };
+    hdb[viewDate] = health;
+    return { v:2, at:Date.now(), cfg:cfg, todos:todos, log:log, health:health, hdb:hdb, slackCount:slackCount };
   }
 
   function applyPayload(p){
@@ -1743,7 +2161,13 @@
       if(p.cfg && typeof p.cfg === "object"){ cfg = Object.assign({}, DEFAULTS, p.cfg); saveJSON(LS_CFG, cfg, true); }
       if(Array.isArray(p.todos)){ todos = p.todos; saveJSON(LS_TODO, todos, true); }
       if(p.log && typeof p.log === "object" && p.log.date === todayStr()){ log = p.log; saveJSON(LS_LOG, log, true); }
-      if(p.health && typeof p.health === "object"){ health = p.health; saveJSON(LS_HEALTH, health, true); }
+      if(p.hdb && typeof p.hdb === "object" && !Array.isArray(p.hdb)){
+        hdb = p.hdb; saveJSON(LS_HDB, hdb, true);
+      }else if(p.health && typeof p.health === "object" && p.health.date){
+        hdb[p.health.date] = { foods:p.health.foods||[], ex:p.health.ex||[], water:+p.health.water||0, steps:+p.health.steps||0 };
+        saveJSON(LS_HDB, hdb, true);
+      }
+      viewDate = todayStr(); health = dayRec(viewDate);
       if(typeof p.slackCount === "number"){ slackCount = p.slackCount; saveJSON("cow_horse_slack_v1", slackCount, true); }
       paintAll();
     }finally{ applyingRemote = false; }
@@ -1825,11 +2249,11 @@
     if(loadJSON(ANON_KEY, null)) return;
     var snap = {
       cfg: loadJSON(LS_CFG, null), todos: loadJSON(LS_TODO, null),
-      log: loadJSON(LS_LOG, null), health: loadJSON(LS_HEALTH, null),
+      log: loadJSON(LS_LOG, null), hdb: loadJSON(LS_HDB, null),
       slack: loadJSON("cow_horse_slack_v1", null)
     };
     var has = snap.cfg || (Array.isArray(snap.todos) && snap.todos.length) ||
-              snap.health || snap.log || typeof snap.slack === "number";
+              (snap.hdb && Object.keys(snap.hdb).length) || snap.log || typeof snap.slack === "number";
     if(!has) return;
     saveJSON(ANON_KEY, snap, true);
   }
@@ -1847,8 +2271,8 @@
       saveJSON(LS_TODO, todos, true);
       log = { date:todayStr(), workSec:0, slackSec:0, mode:"work" };
       saveJSON(LS_LOG, log, true);
-      health = { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
-      saveJSON(LS_HEALTH, health, true);
+      hdb = {}; viewDate = todayStr(); health = dayRec(viewDate);
+      saveJSON(LS_HDB, hdb, true);
       slackCount = 0;
       saveJSON("cow_horse_slack_v1", slackCount, true);
       paintAll();
@@ -1870,9 +2294,9 @@
         ? snap.log : { date:todayStr(), workSec:0, slackSec:0, mode:"work" };
       saveJSON(LS_LOG, log, true);
 
-      health = (snap.health && snap.health.date === todayStr())
-        ? snap.health : { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
-      saveJSON(LS_HEALTH, health, true);
+      hdb = (snap.hdb && typeof snap.hdb === "object") ? snap.hdb : {};
+      saveJSON(LS_HDB, hdb, true);
+      viewDate = todayStr(); health = dayRec(viewDate);
 
       slackCount = (typeof snap.slack === "number") ? snap.slack : 0;
       saveJSON("cow_horse_slack_v1", slackCount, true);
