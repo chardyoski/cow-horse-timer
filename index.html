@@ -162,6 +162,23 @@
   .add-row button{
     border:none;background:var(--yellow);color:var(--ink);font-weight:700;border-radius:10px;padding:0 14px;cursor:pointer;font-size:13px;flex:none;
   }
+  /* 食物搜索下拉 */
+  .food-pick{position:relative;flex:1.2;min-width:0;}
+  .food-pick input[type=text]{width:100%;box-sizing:border-box;}
+  .food-drop{
+    position:absolute;left:0;top:calc(100% + 4px);width:min(310px,84vw);background:#fff;border:1px solid #B9E6BE;
+    border-radius:12px;box-shadow:0 10px 24px rgba(47,125,61,.18);max-height:250px;overflow-y:auto;z-index:80;display:none;
+  }
+  .food-drop.show{display:block;}
+  .food-drop .fi{
+    padding:8px 11px;font-size:13px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;
+    border-bottom:1px dashed #EDF7EF;color:var(--ink);white-space:nowrap;
+  }
+  .food-drop .fi:last-child{border-bottom:none;}
+  .food-drop .fi.on{background:#EAF7EC;}
+  .food-drop .fi .nm-t{overflow:hidden;text-overflow:ellipsis;}
+  .food-drop .fi .c{color:#5E8A66;font-size:11.5px;flex:none;}
+  .food-drop .none{padding:11px;font-size:12.5px;color:#86AC8D;}
   .rec-list{list-style:none;display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto;}
   .rec-list li{
     display:flex;align-items:center;gap:8px;font-size:13px;background:#F3FBF4;border-radius:10px;padding:8px 10px;
@@ -440,12 +457,16 @@
     <div class="h-card">
       <h2><span class="emo">🍽️</span>今日饮食记录</h2>
       <div class="add-row">
-        <select id="foodSel"></select>
+        <div class="food-pick">
+          <input type="text" id="foodSearch" placeholder="搜食物，如 鸡胸肉、米饭、苹果" autocomplete="off">
+          <input type="hidden" id="foodSel" value="-1">
+          <div class="food-drop" id="foodDrop"></div>
+        </div>
         <input type="number" id="foodG" min="1" placeholder="重量 g">
         <button id="foodAdd">添加</button>
       </div>
       <ul class="rec-list" id="foodList"></ul>
-      <div class="h-note" id="foodEmpty" class="rec-empty">还没有记录，选一种食物填入重量开始打卡。</div>
+      <div class="h-note" id="foodEmpty" class="rec-empty">还没有记录。在上面输入食物名称搜索，选中后填重量即可；食物库约 160 种常见食物，营养值参考《中国食物成分表》每 100g 可食部。</div>
 
       <div class="nutri-grid" style="margin-top:14px;">
         <div class="nutri">
@@ -923,32 +944,178 @@
 
   // 食物库：每 100g 可食部 热量(kcal)/蛋白质/脂肪/碳水/膳食纤维(g)，cat 为宝塔分类
   var FOOD_DB = [
+    // —— 谷薯类 ——
     {name:"米饭(蒸)", cat:"谷薯", kcal:116, p:2.6, f:0.3, c:25.9, fib:0.3},
+    {name:"糙米饭(蒸)", cat:"谷薯", kcal:112, p:2.6, f:0.9, c:24.0, fib:0.6},
+    {name:"大米粥", cat:"谷薯", kcal:46, p:1.1, f:0.3, c:9.9, fib:0.1},
+    {name:"小米粥", cat:"谷薯", kcal:46, p:1.4, f:0.7, c:8.4, fib:0.0},
     {name:"馒头", cat:"谷薯", kcal:223, p:7.0, f:1.1, c:47.0, fib:1.3},
+    {name:"花卷", cat:"谷薯", kcal:217, p:6.4, f:1.0, c:45.6, fib:1.5},
     {name:"全麦面包", cat:"谷薯", kcal:250, p:9.0, f:3.5, c:45.0, fib:6.0},
-    {name:"燕麦片(干)", cat:"谷薯", kcal:377, p:15.0, f:7.0, c:61.0, fib:10.6},
+    {name:"白面包", cat:"谷薯", kcal:313, p:8.3, f:5.1, c:58.6, fib:0.5},
     {name:"面条(煮)", cat:"谷薯", kcal:110, p:3.5, f:0.2, c:24.0, fib:0.5},
+    {name:"挂面(干)", cat:"谷薯", kcal:348, p:11.4, f:0.9, c:74.5, fib:0.7},
+    {name:"意大利面(干)", cat:"谷薯", kcal:350, p:12.0, f:1.5, c:71.0, fib:3.0},
+    {name:"米粉(干)", cat:"谷薯", kcal:348, p:8.0, f:0.1, c:78.0, fib:0.2},
+    {name:"粉丝(干)", cat:"谷薯", kcal:335, p:0.8, f:0.2, c:83.7, fib:1.1},
+    {name:"燕麦片(干)", cat:"谷薯", kcal:377, p:15.0, f:7.0, c:61.0, fib:10.6},
+    {name:"藜麦(干)", cat:"谷薯", kcal:368, p:14.1, f:6.1, c:64.2, fib:7.0},
+    {name:"荞麦面(干)", cat:"谷薯", kcal:340, p:11.3, f:2.3, c:70.0, fib:6.5},
+    {name:"玉米(鲜)", cat:"谷薯", kcal:112, p:4.0, f:1.2, c:22.8, fib:2.9},
+    {name:"玉米面", cat:"谷薯", kcal:341, p:8.1, f:3.3, c:69.6, fib:5.6},
     {name:"红薯(煮)", cat:"谷薯", kcal:86, p:1.6, f:0.1, c:20.1, fib:3.0},
-    {name:"水煮蛋", cat:"蛋", kcal:144, p:13.3, f:8.8, c:2.8, fib:0},
-    {name:"纯牛奶", cat:"奶", kcal:54, p:3.0, f:3.2, c:3.4, fib:0},
-    {name:"原味酸奶", cat:"奶", kcal:72, p:2.5, f:2.7, c:9.3, fib:0},
-    {name:"豆浆", cat:"大豆", kcal:31, p:3.0, f:1.6, c:1.2, fib:0.6},
-    {name:"鸡胸肉(生)", cat:"瘦肉禽", kcal:118, p:24.6, f:1.9, c:2.5, fib:0},
-    {name:"瘦猪肉", cat:"瘦肉禽", kcal:143, p:20.3, f:6.2, c:1.5, fib:0},
-    {name:"瘦牛肉", cat:"瘦肉禽", kcal:106, p:20.2, f:2.3, c:1.2, fib:0},
-    {name:"草鱼", cat:"水产", kcal:113, p:16.6, f:5.2, c:0, fib:0},
-    {name:"对虾", cat:"水产", kcal:93, p:18.6, f:0.8, c:2.8, fib:0},
-    {name:"北豆腐", cat:"大豆", kcal:82, p:8.1, f:3.7, c:3.8, fib:0.4},
-    {name:"西兰花", cat:"蔬菜", kcal:36, p:4.1, f:0.6, c:4.3, fib:1.6},
+    {name:"紫薯(蒸)", cat:"谷薯", kcal:82, p:1.4, f:0.2, c:19.0, fib:1.6},
+    {name:"土豆(煮)", cat:"谷薯", kcal:76, p:2.0, f:0.2, c:16.5, fib:0.7},
+    {name:"山药", cat:"谷薯", kcal:57, p:1.9, f:0.2, c:12.4, fib:0.8},
+    {name:"芋头", cat:"谷薯", kcal:79, p:2.2, f:0.2, c:18.1, fib:1.0},
+    {name:"年糕", cat:"谷薯", kcal:154, p:3.3, f:0.6, c:34.7, fib:0.8},
+    {name:"油条", cat:"谷薯", kcal:388, p:6.9, f:17.6, c:51.0, fib:0.9},
+    {name:"肉包子", cat:"谷薯", kcal:227, p:7.5, f:10.0, c:26.0, fib:1.0},
+    {name:"猪肉水饺", cat:"谷薯", kcal:240, p:8.0, f:9.0, c:30.0, fib:1.2},
+    {name:"藕粉(冲)", cat:"谷薯", kcal:372, p:0.2, f:0.0, c:92.9, fib:0.1},
+    // —— 蔬菜类 ——
+    {name:"大白菜", cat:"蔬菜", kcal:20, p:1.5, f:0.1, c:3.4, fib:0.8},
+    {name:"小白菜", cat:"蔬菜", kcal:15, p:1.5, f:0.3, c:1.6, fib:1.1},
+    {name:"油菜", cat:"蔬菜", kcal:25, p:1.8, f:0.5, c:3.8, fib:1.1},
+    {name:"卷心菜", cat:"蔬菜", kcal:24, p:1.5, f:0.2, c:4.6, fib:1.0},
+    {name:"生菜", cat:"蔬菜", kcal:15, p:1.3, f:0.3, c:2.0, fib:0.7},
     {name:"菠菜", cat:"蔬菜", kcal:28, p:2.6, f:0.3, c:4.5, fib:1.7},
+    {name:"西兰花", cat:"蔬菜", kcal:36, p:4.1, f:0.6, c:4.3, fib:1.6},
+    {name:"菜花", cat:"蔬菜", kcal:24, p:2.1, f:0.2, c:4.6, fib:1.2},
+    {name:"芹菜", cat:"蔬菜", kcal:17, p:0.8, f:0.1, c:3.9, fib:1.4},
+    {name:"韭菜", cat:"蔬菜", kcal:25, p:2.4, f:0.4, c:4.6, fib:1.4},
+    {name:"莴笋", cat:"蔬菜", kcal:15, p:1.0, f:0.1, c:2.8, fib:0.6},
+    {name:"芦笋", cat:"蔬菜", kcal:22, p:1.4, f:0.1, c:4.9, fib:1.9},
     {name:"番茄", cat:"蔬菜", kcal:20, p:0.9, f:0.2, c:4.0, fib:0.5},
     {name:"黄瓜", cat:"蔬菜", kcal:16, p:0.8, f:0.2, c:2.9, fib:0.5},
+    {name:"茄子", cat:"蔬菜", kcal:23, p:1.1, f:0.2, c:4.9, fib:1.3},
+    {name:"青椒", cat:"蔬菜", kcal:22, p:1.4, f:0.3, c:5.4, fib:1.4},
+    {name:"彩椒", cat:"蔬菜", kcal:26, p:1.0, f:0.2, c:6.0, fib:1.4},
+    {name:"洋葱", cat:"蔬菜", kcal:40, p:1.1, f:0.2, c:9.0, fib:0.9},
+    {name:"胡萝卜", cat:"蔬菜", kcal:39, p:1.0, f:0.2, c:8.8, fib:1.1},
+    {name:"白萝卜", cat:"蔬菜", kcal:23, p:0.9, f:0.1, c:5.0, fib:1.0},
+    {name:"南瓜", cat:"蔬菜", kcal:23, p:0.7, f:0.1, c:5.3, fib:0.8},
+    {name:"冬瓜", cat:"蔬菜", kcal:12, p:0.4, f:0.2, c:2.6, fib:0.7},
+    {name:"丝瓜", cat:"蔬菜", kcal:20, p:1.0, f:0.2, c:4.2, fib:0.6},
+    {name:"苦瓜", cat:"蔬菜", kcal:22, p:1.0, f:0.1, c:4.9, fib:1.4},
+    {name:"秋葵", cat:"蔬菜", kcal:37, p:1.9, f:0.2, c:7.5, fib:3.9},
+    {name:"莲藕", cat:"蔬菜", kcal:73, p:1.9, f:0.2, c:16.4, fib:1.2},
+    {name:"竹笋", cat:"蔬菜", kcal:23, p:2.6, f:0.2, c:3.6, fib:1.8},
+    {name:"蒜苗", cat:"蔬菜", kcal:37, p:2.1, f:0.4, c:8.0, fib:1.8},
+    {name:"四季豆", cat:"蔬菜", kcal:30, p:2.0, f:0.4, c:5.7, fib:1.5},
+    {name:"豌豆(鲜)", cat:"蔬菜", kcal:111, p:7.4, f:0.3, c:21.2, fib:3.0},
+    {name:"毛豆(鲜)", cat:"蔬菜", kcal:131, p:13.1, f:5.0, c:10.5, fib:4.0},
+    {name:"黄豆芽", cat:"蔬菜", kcal:44, p:4.5, f:1.6, c:4.5, fib:1.5},
+    {name:"绿豆芽", cat:"蔬菜", kcal:18, p:2.1, f:0.1, c:2.9, fib:0.8},
+    {name:"香菇(鲜)", cat:"蔬菜", kcal:26, p:2.2, f:0.3, c:5.2, fib:3.3},
+    {name:"蘑菇(鲜)", cat:"蔬菜", kcal:20, p:2.7, f:0.1, c:4.1, fib:2.1},
+    {name:"金针菇", cat:"蔬菜", kcal:32, p:2.4, f:0.4, c:6.0, fib:2.7},
+    {name:"木耳(干)", cat:"蔬菜", kcal:205, p:12.1, f:1.5, c:65.6, fib:29.9},
+    {name:"海带(鲜)", cat:"蔬菜", kcal:13, p:1.2, f:0.1, c:2.1, fib:0.5},
+    {name:"紫菜(干)", cat:"蔬菜", kcal:250, p:26.7, f:1.1, c:44.1, fib:21.6},
+    {name:"圣女果", cat:"蔬菜", kcal:25, p:1.0, f:0.2, c:5.8, fib:1.4},
+    {name:"大蒜", cat:"蔬菜", kcal:128, p:4.5, f:0.2, c:27.6, fib:1.1},
+    // —— 水果类 ——
     {name:"苹果", cat:"水果", kcal:54, p:0.2, f:0.2, c:13.5, fib:1.2},
     {name:"香蕉", cat:"水果", kcal:93, p:1.4, f:0.2, c:22.0, fib:1.2},
     {name:"橙子", cat:"水果", kcal:48, p:0.8, f:0.2, c:11.1, fib:0.6},
-    {name:"花生(炒)", cat:"大豆坚果", kcal:589, p:21.7, f:48.3, c:17.3, fib:6.3},
+    {name:"橘子", cat:"水果", kcal:51, p:0.7, f:0.2, c:11.9, fib:0.4},
+    {name:"柚子", cat:"水果", kcal:42, p:0.8, f:0.2, c:9.5, fib:0.4},
+    {name:"柠檬", cat:"水果", kcal:37, p:1.1, f:1.2, c:6.2, fib:1.3},
+    {name:"梨", cat:"水果", kcal:51, p:0.4, f:0.2, c:13.3, fib:3.1},
+    {name:"桃", cat:"水果", kcal:51, p:0.9, f:0.1, c:12.2, fib:1.3},
+    {name:"葡萄", cat:"水果", kcal:44, p:0.5, f:0.2, c:10.3, fib:0.4},
+    {name:"西瓜", cat:"水果", kcal:31, p:0.6, f:0.1, c:7.9, fib:0.3},
+    {name:"哈密瓜", cat:"水果", kcal:34, p:0.5, f:0.1, c:7.9, fib:0.2},
+    {name:"草莓", cat:"水果", kcal:32, p:1.0, f:0.2, c:7.1, fib:1.1},
+    {name:"蓝莓", cat:"水果", kcal:57, p:0.7, f:0.3, c:14.5, fib:2.4},
+    {name:"猕猴桃", cat:"水果", kcal:61, p:0.8, f:0.6, c:14.5, fib:2.6},
+    {name:"芒果", cat:"水果", kcal:35, p:0.6, f:0.2, c:8.3, fib:1.3},
+    {name:"菠萝", cat:"水果", kcal:44, p:0.5, f:0.1, c:10.8, fib:1.3},
+    {name:"火龙果", cat:"水果", kcal:55, p:1.1, f:0.2, c:13.3, fib:1.6},
+    {name:"樱桃", cat:"水果", kcal:46, p:1.1, f:0.2, c:10.2, fib:0.3},
+    {name:"柿子", cat:"水果", kcal:71, p:0.4, f:0.1, c:18.5, fib:1.4},
+    {name:"石榴", cat:"水果", kcal:72, p:1.4, f:0.2, c:18.7, fib:4.8},
+    {name:"荔枝", cat:"水果", kcal:71, p:0.9, f:0.2, c:16.6, fib:0.5},
+    {name:"鲜枣", cat:"水果", kcal:122, p:1.1, f:0.3, c:30.5, fib:1.9},
+    {name:"牛油果", cat:"水果", kcal:171, p:2.0, f:15.3, c:7.4, fib:2.1},
+    // —— 奶类 ——
+    {name:"纯牛奶", cat:"奶", kcal:54, p:3.0, f:3.2, c:3.4, fib:0},
+    {name:"低脂牛奶", cat:"奶", kcal:45, p:3.2, f:1.5, c:5.0, fib:0},
+    {name:"脱脂牛奶", cat:"奶", kcal:33, p:3.4, f:0.3, c:4.8, fib:0},
+    {name:"原味酸奶", cat:"奶", kcal:72, p:2.5, f:2.7, c:9.3, fib:0},
+    {name:"无糖酸奶", cat:"奶", kcal:60, p:3.5, f:3.0, c:4.5, fib:0},
+    {name:"希腊酸奶", cat:"奶", kcal:97, p:9.0, f:5.0, c:3.6, fib:0},
+    {name:"奶酪", cat:"奶", kcal:328, p:25.7, f:23.5, c:3.5, fib:0},
+    {name:"全脂奶粉", cat:"奶", kcal:478, p:20.1, f:21.2, c:51.7, fib:0},
+    // —— 蛋类 ——
+    {name:"水煮蛋", cat:"蛋", kcal:144, p:13.3, f:8.8, c:2.8, fib:0},
+    {name:"煎鸡蛋", cat:"蛋", kcal:199, p:13.7, f:15.0, c:1.8, fib:0},
+    {name:"鸭蛋", cat:"蛋", kcal:180, p:12.6, f:13.0, c:3.1, fib:0},
+    {name:"鹌鹑蛋", cat:"蛋", kcal:160, p:12.8, f:11.1, c:2.1, fib:0},
+    {name:"蛋清", cat:"蛋", kcal:60, p:11.6, f:0.1, c:3.1, fib:0},
+    {name:"蛋黄", cat:"蛋", kcal:328, p:15.2, f:28.2, c:3.4, fib:0},
+    // —— 瘦肉禽类 ——
+    {name:"鸡胸肉(生)", cat:"瘦肉禽", kcal:118, p:24.6, f:1.9, c:2.5, fib:0},
+    {name:"鸡腿肉(去皮)", cat:"瘦肉禽", kcal:146, p:19.0, f:7.2, c:0, fib:0},
+    {name:"鸡翅", cat:"瘦肉禽", kcal:194, p:17.4, f:11.8, c:4.6, fib:0},
+    {name:"瘦猪肉", cat:"瘦肉禽", kcal:143, p:20.3, f:6.2, c:1.5, fib:0},
+    {name:"猪里脊", cat:"瘦肉禽", kcal:155, p:20.2, f:7.9, c:0.7, fib:0},
+    {name:"五花肉", cat:"瘦肉禽", kcal:508, p:7.7, f:53.0, c:2.4, fib:0},
+    {name:"猪排骨", cat:"瘦肉禽", kcal:278, p:16.7, f:23.1, c:0.7, fib:0},
+    {name:"瘦牛肉", cat:"瘦肉禽", kcal:106, p:20.2, f:2.3, c:1.2, fib:0},
+    {name:"牛腩", cat:"瘦肉禽", kcal:332, p:17.0, f:29.0, c:0, fib:0},
+    {name:"瘦羊肉", cat:"瘦肉禽", kcal:118, p:20.5, f:3.9, c:0.2, fib:0},
+    {name:"鸭肉", cat:"瘦肉禽", kcal:240, p:15.5, f:19.7, c:0.2, fib:0},
+    {name:"鹅肉", cat:"瘦肉禽", kcal:251, p:17.9, f:19.9, c:0, fib:0},
+    {name:"猪肝", cat:"瘦肉禽", kcal:129, p:19.3, f:3.5, c:5.0, fib:0},
+    {name:"鸡肝", cat:"瘦肉禽", kcal:121, p:16.6, f:4.8, c:2.8, fib:0},
+    {name:"火腿肠", cat:"瘦肉禽", kcal:212, p:14.0, f:10.4, c:15.6, fib:0},
+    {name:"牛肉干", cat:"瘦肉禽", kcal:550, p:45.6, f:40.0, c:1.9, fib:0},
+    // —— 水产类 ——
+    {name:"草鱼", cat:"水产", kcal:113, p:16.6, f:5.2, c:0, fib:0},
+    {name:"鲫鱼", cat:"水产", kcal:108, p:17.1, f:2.7, c:0.1, fib:0},
+    {name:"鲈鱼", cat:"水产", kcal:105, p:18.6, f:3.4, c:0, fib:0},
+    {name:"鳕鱼", cat:"水产", kcal:88, p:20.4, f:0.5, c:0.5, fib:0},
+    {name:"三文鱼", cat:"水产", kcal:139, p:17.2, f:7.8, c:0, fib:0},
+    {name:"带鱼", cat:"水产", kcal:127, p:17.7, f:4.9, c:3.1, fib:0},
+    {name:"黄鱼", cat:"水产", kcal:97, p:17.7, f:2.5, c:0.8, fib:0},
+    {name:"巴沙鱼", cat:"水产", kcal:90, p:15.0, f:3.0, c:0, fib:0},
+    {name:"对虾", cat:"水产", kcal:93, p:18.6, f:0.8, c:2.8, fib:0},
+    {name:"基围虾", cat:"水产", kcal:101, p:18.2, f:1.4, c:3.9, fib:0},
+    {name:"螃蟹", cat:"水产", kcal:103, p:17.5, f:2.6, c:2.3, fib:0},
+    {name:"鱿鱼", cat:"水产", kcal:84, p:17.4, f:1.6, c:0, fib:0},
+    {name:"扇贝", cat:"水产", kcal:60, p:11.1, f:0.6, c:2.6, fib:0},
+    {name:"牡蛎", cat:"水产", kcal:73, p:5.3, f:2.1, c:8.2, fib:0},
+    {name:"蛤蜊", cat:"水产", kcal:62, p:10.1, f:1.1, c:2.8, fib:0},
+    // —— 大豆及制品 ——
+    {name:"黄豆(干)", cat:"大豆", kcal:390, p:35.0, f:16.0, c:34.2, fib:15.5},
+    {name:"豆浆", cat:"大豆", kcal:31, p:3.0, f:1.6, c:1.2, fib:0.6},
+    {name:"北豆腐", cat:"大豆", kcal:82, p:8.1, f:3.7, c:3.8, fib:0.4},
+    {name:"南豆腐", cat:"大豆", kcal:57, p:7.4, f:3.7, c:0.5, fib:2.8},
+    {name:"内酯豆腐", cat:"大豆", kcal:50, p:5.0, f:2.6, c:3.3, fib:0.4},
+    {name:"豆腐干", cat:"大豆", kcal:140, p:16.2, f:3.6, c:11.5, fib:0.8},
+    {name:"豆腐皮", cat:"大豆", kcal:409, p:44.6, f:17.4, c:18.8, fib:0.2},
+    {name:"腐竹(干)", cat:"大豆", kcal:459, p:44.6, f:21.7, c:22.3, fib:1.0},
+    {name:"素鸡", cat:"大豆", kcal:194, p:16.5, f:12.5, c:4.3, fib:0.9},
+    {name:"鹰嘴豆(干)", cat:"大豆", kcal:335, p:20.4, f:4.2, c:61.6, fib:11.6},
+    // —— 坚果类 ——
     {name:"核桃仁(干)", cat:"大豆坚果", kcal:646, p:14.9, f:58.8, c:19.1, fib:9.5},
+    {name:"巴旦木", cat:"大豆坚果", kcal:579, p:21.2, f:49.9, c:21.6, fib:11.8},
+    {name:"腰果", cat:"大豆坚果", kcal:559, p:17.3, f:36.7, c:41.6, fib:3.6},
+    {name:"花生(炒)", cat:"大豆坚果", kcal:589, p:21.7, f:48.3, c:17.3, fib:6.3},
+    {name:"葵花籽(炒)", cat:"大豆坚果", kcal:606, p:22.6, f:52.8, c:12.5, fib:4.8},
+    {name:"开心果", cat:"大豆坚果", kcal:614, p:20.6, f:53.0, c:21.9, fib:8.2},
+    {name:"榛子", cat:"大豆坚果", kcal:594, p:20.0, f:50.3, c:24.3, fib:9.6},
+    {name:"夏威夷果", cat:"大豆坚果", kcal:718, p:7.9, f:75.8, c:13.8, fib:8.6},
+    {name:"白芝麻", cat:"大豆坚果", kcal:517, p:19.1, f:46.1, c:24.0, fib:14.0},
+    {name:"芝麻酱", cat:"大豆坚果", kcal:630, p:19.2, f:52.7, c:22.7, fib:5.9},
+    // —— 油与调味 ——
     {name:"烹调油", cat:"油", kcal:899, p:0, f:99.9, c:0, fib:0},
+    {name:"橄榄油", cat:"油", kcal:899, p:0, f:99.9, c:0, fib:0},
+    {name:"黄油", cat:"油", kcal:892, p:1.4, f:98.0, c:0, fib:0},
+    {name:"蜂蜜", cat:"其他", kcal:321, p:0.4, f:1.9, c:75.6, fib:0},
+    {name:"白砂糖", cat:"其他", kcal:400, p:0, f:0, c:99.9, fib:0},
     {name:"可乐", cat:"其他", kcal:43, p:0, f:0, c:10.8, fib:0}
   ];
 
@@ -996,6 +1163,123 @@
     db.forEach(function(f, i){
       var o = document.createElement("option");
       o.value = i; o.textContent = f.name; sel.appendChild(o);
+    });
+  }
+
+  /* ---------- 食物搜索下拉（可搜索、可键盘操作） ---------- */
+  var foodSearchEl = document.getElementById("foodSearch");
+  var foodDropEl = document.getElementById("foodDrop");
+  var foodHiddenEl = document.getElementById("foodSel");
+  var foodHits = [], foodCursor = 0;
+
+  function foodMatchScore(f, q){
+    var n = f.name.toLowerCase();
+    if(!q) return 1;
+    if(n.indexOf(q) === 0) return 4;                 // 名称开头
+    if(n.indexOf(q) > 0) return 3;                   // 名称包含
+    if((f.cat || "").indexOf(q) >= 0) return 2;      // 分类命中
+    return 0;
+  }
+
+  function openFoodDrop(q){
+    var qq = (q || "").trim().toLowerCase();
+    foodHits = [];
+    FOOD_DB.forEach(function(f, i){
+      var sc = foodMatchScore(f, qq);
+      if(sc) foodHits.push({ i: i, sc: sc });
+    });
+    if(qq){
+      foodHits.sort(function(a, b){
+        return b.sc - a.sc || FOOD_DB[a.i].name.length - FOOD_DB[b.i].name.length;
+      });
+    }
+    foodCursor = 0;
+    foodDropEl.innerHTML = "";
+    if(!qq){
+      var tip = document.createElement("div");
+      tip.className = "none";
+      tip.textContent = "共 " + FOOD_DB.length + " 种食物：输入名称或分类搜索，如 米饭、鸡蛋、豆腐、水果";
+      foodDropEl.appendChild(tip);
+      foodDropEl.classList.add("show");
+      return;
+    }
+    if(!foodHits.length){
+      var d = document.createElement("div");
+      d.className = "none";
+      d.textContent = "没找到，换个关键词试试（如：鸡胸、豆腐、苹果）";
+      foodDropEl.appendChild(d);
+      foodDropEl.classList.add("show");
+      return;
+    }
+    foodHits.slice(0, 60).forEach(function(h, k){
+      var f = FOOD_DB[h.i];
+      var row = document.createElement("div");
+      row.className = "fi" + (k === 0 ? " on" : "");
+      var nm = document.createElement("span"); nm.className = "nm-t";
+      nm.textContent = f.name + (f.cat ? "（" + f.cat + "）" : "");
+      var c = document.createElement("span"); c.className = "c";
+      c.textContent = f.kcal + " kcal/100g";
+      row.appendChild(nm); row.appendChild(c);
+      row.onmousedown = function(ev){ ev.preventDefault(); pickFood(k); };
+      row.onmouseenter = function(){ foodCursor = k; paintFoodCursor(); };
+      foodDropEl.appendChild(row);
+    });
+    foodDropEl.classList.add("show");
+  }
+
+  function paintFoodCursor(){
+    var k = 0;
+    Array.prototype.forEach.call(foodDropEl.children, function(el){
+      if(el.className && el.className.indexOf("fi") === 0){
+        el.classList.toggle("on", k === foodCursor);
+        k++;
+      }
+    });
+    var on = foodDropEl.querySelector(".fi.on");
+    if(on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" });
+  }
+
+  function pickFood(k){
+    var h = foodHits[k];
+    if(!h) return;
+    var f = FOOD_DB[h.i];
+    foodHiddenEl.value = String(h.i);
+    foodSearchEl.value = f.name;
+    foodDropEl.classList.remove("show");
+    var gEl = document.getElementById("foodG");
+    if(!gEl.value) gEl.focus();
+  }
+
+  if(foodSearchEl){
+    foodSearchEl.addEventListener("input", function(){
+      foodHiddenEl.value = "-1";
+      openFoodDrop(foodSearchEl.value);
+    });
+    foodSearchEl.addEventListener("focus", function(){ openFoodDrop(foodSearchEl.value); });
+    foodSearchEl.addEventListener("keydown", function(e){
+      var showing = foodDropEl.classList.contains("show");
+      if(e.key === "ArrowDown"){
+        e.preventDefault();
+        if(!showing){ openFoodDrop(foodSearchEl.value); return; }
+        foodCursor = Math.min(foodCursor + 1, Math.min(foodHits.length, 60) - 1);
+        paintFoodCursor();
+      }else if(e.key === "ArrowUp"){
+        e.preventDefault();
+        foodCursor = Math.max(0, foodCursor - 1);
+        paintFoodCursor();
+      }else if(e.key === "Enter"){
+        e.preventDefault();
+        if(showing && foodHits.length) pickFood(foodCursor);
+        else document.getElementById("foodAdd").click();
+      }else if(e.key === "Escape"){
+        foodDropEl.classList.remove("show");
+      }
+    });
+    document.addEventListener("click", function(e){
+      var t = e.target;
+      var inside = false;
+      while(t && t.nodeType === 1){ if(t.className && String(t.className).indexOf("food-pick") >= 0){ inside = true; break; } t = t.parentNode; }
+      if(!inside) foodDropEl.classList.remove("show");
     });
   }
 
@@ -1097,7 +1381,8 @@
   document.getElementById("foodAdd").onclick = function(){
     var idx = +document.getElementById("foodSel").value;
     var g = parseFloat(document.getElementById("foodG").value);
-    if(!g || g <= 0) return;
+    if(idx < 0 || !FOOD_DB[idx]){ alert("请先在上面的搜索框里选中一种食物"); return; }
+    if(!g || g <= 0){ alert("请填写食用重量（克）"); return; }
     health.foods.push({idx:idx, g:Math.round(g*10)/10});
     saveJSON(LS_HEALTH, health);
     document.getElementById("foodG").value = "";
@@ -1622,7 +1907,6 @@
     if(document.visibilityState === "visible" && session && cloudReady()) syncNow({ force:false });
   });
 
-  fillSelect(document.getElementById("foodSel"), FOOD_DB);
   fillSelect(document.getElementById("exSel"), EX_DB);
   renderHeader();
   renderTodos();
