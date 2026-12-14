@@ -225,9 +225,46 @@
   .btn-save{background:var(--card-deep);color:#fff;}
   .btn-cancel{background:#E2F2E5;color:var(--ink);}
 
+  /* ===== 账号 ===== */
+  .acct-wrap{display:flex;align-items:center;gap:8px;}
+  .btn-user{
+    height:38px;min-width:38px;padding:0 12px;border:none;border-radius:12px;background:var(--card);
+    color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 8px rgba(76,175,80,.3);
+    display:flex;align-items:center;gap:6px;max-width:150px;
+  }
+  .btn-user .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .btn-user.logged{background:#fff;color:var(--card-deep);border:1.5px solid var(--card);}
+  .sync-line{font-size:11.5px;color:#4C8B57;margin-top:6px;display:none;}
+  .sync-line.show{display:block;}
+  .auth-sec{margin-bottom:16px;}
+  .auth-sec h4{font-size:13.5px;font-weight:800;color:#2F7D3D;margin-bottom:8px;}
+  .auth-input{
+    width:100%;border:1px solid #B9E6BE;border-radius:10px;padding:9px 10px;font-size:13.5px;
+    outline:none;background:#fff;color:var(--ink);margin-bottom:8px;
+  }
+  .auth-input:focus{border-color:var(--card-deep);}
+  .auth-btn{
+    width:100%;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;
+    background:var(--card-deep);color:#fff;
+  }
+  .auth-btn.ghost{background:#E2F2E5;color:var(--ink);font-weight:700;}
+  .auth-btn:disabled{opacity:.6;cursor:default;}
+  .auth-row{display:flex;gap:8px;margin-top:8px;}
+  .auth-row .auth-btn{flex:1;}
+  .auth-msg{font-size:12px;line-height:1.6;margin-top:8px;color:#B45309;min-height:16px;}
+  .auth-msg.ok{color:#2F7D3D;}
+  .auth-note{font-size:11.5px;color:#5E8A66;line-height:1.65;}
+  .auth-me{background:#fff;border:1px solid #CDE9D2;border-radius:12px;padding:12px;margin-bottom:10px;}
+  .auth-me .em{font-size:14px;font-weight:800;word-break:break-all;}
+  .auth-me .st{font-size:11.5px;color:#5E8A66;margin-top:4px;}
+  dialog.wide{width:min(420px,92vw);max-height:86vh;overflow:auto;}
+  .sql-box{width:100%;height:96px;margin-top:6px;border:1px solid #B9E6BE;border-radius:10px;padding:8px;
+    font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace;background:#fff;color:var(--ink);}
+
   @media (max-width:380px){
     .main{grid-template-columns:1fr;}
     .dial-wrap{width:180px;height:180px;}
+    .btn-user{max-width:96px;padding:0 8px;}
   }
 </style>
 </head>
@@ -247,8 +284,14 @@
   <!-- 顶部 -->
   <header>
     <div class="date"><span id="today"></span><span id="weekday"></span></div>
-    <button class="btn-set" id="btnOpenSet" title="设置">⚙</button>
+    <div class="acct-wrap">
+      <button class="btn-user" id="btnAcct" title="账号">
+        <span class="ico">👤</span><span class="nm" id="acctName">登录</span>
+      </button>
+      <button class="btn-set" id="btnOpenSet" title="设置">⚙</button>
+    </div>
   </header>
+  <div class="sync-line" id="syncLine"></div>
 
   <!-- 今日三卡 -->
   <section class="top3">
@@ -509,6 +552,62 @@
   </div>
 </dialog>
 
+<!-- 账号弹窗 -->
+<dialog id="dialogAuth" class="wide">
+  <h3>👤 账号与云端同步</h3>
+
+  <!-- 已登录 -->
+  <div id="authLogged" style="display:none;">
+    <div class="auth-me">
+      <div class="em" id="authEmail">—</div>
+      <div class="st" id="authStatus">—</div>
+    </div>
+    <button class="auth-btn ghost" id="btnSyncNow">立即从云端同步</button>
+    <div class="auth-row">
+      <button class="auth-btn ghost" id="btnCloseAuth">关闭</button>
+      <button class="auth-btn" id="btnLogout" style="background:#F3C6C6;color:#7A2E2E;">退出登录</button>
+    </div>
+    <div class="auth-note" style="margin-top:10px;">退出后本机会清空成一套空白记录（避免上一个账号的数据留在界面里）。云端那份不会丢，重新登录即可取回。</div>
+  </div>
+
+  <!-- 未登录 -->
+  <div id="authLogin">
+    <div class="auth-sec">
+      <h4>① 连接云端（只需配置一次）</h4>
+      <input class="auth-input" id="sbUrl" placeholder="Supabase Project URL，如 https://xxxx.supabase.co">
+      <input class="auth-input" id="sbKey" placeholder="Supabase anon public key">
+      <div class="auth-row">
+        <button class="auth-btn ghost" id="btnSaveCloud">保存配置</button>
+        <button class="auth-btn ghost" id="btnSql">看建表 SQL</button>
+      </div>
+      <div class="auth-msg" id="cloudMsg"></div>
+    </div>
+
+    <div class="auth-sec">
+      <h4>② 登录 / 注册</h4>
+      <input class="auth-input" id="authEmailIn" type="email" placeholder="邮箱" autocomplete="username">
+      <input class="auth-input" id="authPwdIn" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
+      <button class="auth-btn" id="btnLogin">登录</button>
+      <div class="auth-row">
+        <button class="auth-btn ghost" id="btnSignup">注册新账号</button>
+        <button class="auth-btn ghost" id="btnCloseAuth2">取消</button>
+      </div>
+      <div class="auth-msg" id="authMsg"></div>
+    </div>
+
+    <div class="auth-note">
+      每个邮箱对应一份独立数据，换手机、换浏览器登录同一账号即可看到自己的记录。<br>
+      微信登录需要企业主体的微信开放平台资质，手机验证码登录需接入短信服务并实名审核，目前先不支持。
+    </div>
+  </div>
+
+  <div id="sqlWrap" style="display:none;margin-top:14px;">
+    <div class="auth-note">在 Supabase 后台 → SQL Editor 里执行下面这段，建表并开启行级权限（每个账号只能读写自己那行）：</div>
+    <textarea class="sql-box" id="sqlBox" readonly></textarea>
+    <button class="auth-btn ghost" id="btnCopySql" style="margin-top:6px;">复制 SQL</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast">已保存</div>
 
 <script>
@@ -563,6 +662,7 @@
       document.getElementById("warnBar").classList.remove("show");
       renderSavedState();
       if(!silent) flashSaved();
+      if(!silent) schedulePush();
       return true;
     }catch(e){
       storageOK = false;
@@ -1070,6 +1170,363 @@
     renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
   });
 
+  /* ================= 云端账号与同步 ================= */
+  var CLOUD_CFG_KEY = "cow_horse_cloud_cfg";
+  var SESSION_KEY   = "cow_horse_session";
+  var ANON_KEY      = "cow_horse_anon_snapshot";
+
+  var cloud = loadJSON(CLOUD_CFG_KEY, { url:"", key:"" });
+  var session = loadJSON(SESSION_KEY, null);
+  var localDirtyAt = 0;
+  var lastPayloadStr = "";
+  var pushTimer = null;
+  var applyingRemote = false;
+  var syncBusy = false;
+
+  function baseUrl(){ return (cloud.url || "").replace(/\/+$/, ""); }
+  function cloudReady(){ return !!(cloud.url && cloud.key); }
+
+  function req(url, opts, ms){
+    var ctl = new AbortController();
+    var timer = setTimeout(function(){ ctl.abort(); }, ms || 12000);
+    opts = opts || {};
+    opts.signal = ctl.signal;
+    return fetch(url, opts).then(function(r){ clearTimeout(timer); return r; },
+                                 function(e){ clearTimeout(timer); throw e; });
+  }
+
+  function saveSession(j){
+    var exp = j.expires_in ? (Date.now() + j.expires_in * 1000) : (Date.now() + 3600 * 1000);
+    session = {
+      uid: j.user.id,
+      email: j.user.email || "",
+      access_token: j.access_token,
+      refresh_token: j.refresh_token,
+      expires_at: exp
+    };
+    saveJSON(SESSION_KEY, session, true);
+  }
+
+  function clearSession(){
+    session = null;
+    try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  }
+
+  function refreshSession(){
+    if(!session || !session.refresh_token) return Promise.reject(new Error("no session"));
+    return req(baseUrl() + "/auth/v1/token?grant_type=refresh_token", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", apikey: cloud.key },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    }).then(function(r){
+      return r.json().then(function(j){
+        if(!r.ok) throw new Error(j.error_description || "登录状态已过期，请重新登录");
+        saveSession(j);
+        return session;
+      });
+    });
+  }
+
+  function ensureToken(){
+    if(!session) return Promise.reject(new Error("未登录"));
+    if(session.expires_at - Date.now() > 120000) return Promise.resolve(session);
+    return refreshSession();
+  }
+
+  function restHeaders(){
+    return {
+      "Content-Type":"application/json",
+      apikey: cloud.key,
+      Authorization: "Bearer " + session.access_token,
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    };
+  }
+
+  function buildPayload(){
+    return { v:1, at:Date.now(), cfg:cfg, todos:todos, log:log, health:health, slackCount:slackCount };
+  }
+
+  function applyPayload(p){
+    if(!p || typeof p !== "object") return;
+    applyingRemote = true;
+    try{
+      if(p.cfg && typeof p.cfg === "object"){ cfg = Object.assign({}, DEFAULTS, p.cfg); saveJSON(LS_CFG, cfg, true); }
+      if(Array.isArray(p.todos)){ todos = p.todos; saveJSON(LS_TODO, todos, true); }
+      if(p.log && typeof p.log === "object" && p.log.date === todayStr()){ log = p.log; saveJSON(LS_LOG, log, true); }
+      if(p.health && typeof p.health === "object"){ health = p.health; saveJSON(LS_HEALTH, health, true); }
+      if(typeof p.slackCount === "number"){ slackCount = p.slackCount; saveJSON("cow_horse_slack_v1", slackCount, true); }
+      paintAll();
+    }finally{ applyingRemote = false; }
+  }
+
+  function pullCloud(){
+    return ensureToken().then(function(){
+      var u = baseUrl() + "/rest/v1/cow_horse_state?select=payload,updated_at&user_id=eq." + encodeURIComponent(session.uid);
+      return req(u, { method:"GET", headers: restHeaders() });
+    }).then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error("读取云端失败：" + t.slice(0, 120)); });
+      return r.json();
+    });
+  }
+
+  function pushCloud(){
+    return ensureToken().then(function(){
+      var body = [{ user_id: session.uid, payload: buildPayload(), updated_at: new Date().toISOString() }];
+      lastPayloadStr = JSON.stringify(body[0].payload);
+      return req(baseUrl() + "/rest/v1/cow_horse_state", {
+        method:"POST", headers: restHeaders(), body: JSON.stringify(body)
+      });
+    }).then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error("上传失败：" + t.slice(0, 120)); });
+      localDirtyAt = 0;
+      setSync("☁️ 已同步 " + timeStr(), "已同步 · " + timeStr());
+      return true;
+    });
+  }
+
+  function timeStr(){
+    var d = new Date();
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function setSync(line, dialogText){
+    var el = document.getElementById("syncLine");
+    if(el){ el.textContent = line || ""; el.classList.toggle("show", !!line); }
+    var st = document.getElementById("authStatus");
+    if(st && dialogText) st.textContent = dialogText;
+  }
+
+  function syncNow(opts){
+    if(!session || syncBusy || !cloudReady()) return Promise.resolve(false);
+    syncBusy = true;
+    setSync("☁️ 同步中…");
+    return pullCloud().then(function(rows){
+      var remote = rows && rows[0];
+      if(remote && remote.payload){
+        var rAt = Date.parse(remote.updated_at) || 0;
+        var remoteEmpty = !remote.payload.todos && !remote.payload.health && !remote.payload.cfg;
+        if(remoteEmpty || localDirtyAt > rAt + 1500){
+          return pushCloud();
+        }
+        if(opts && opts.force) return pushCloud();
+        applyPayload(remote.payload);
+        setSync("☁️ 已同步 " + timeStr(), "已同步 · " + timeStr());
+        return true;
+      }
+      return pushCloud();
+    }).catch(function(e){
+      setSync("☁️ 未连接（离线使用中）", "同步失败：" + (e && e.message ? e.message : "网络异常"));
+      return false;
+    }).then(function(v){ syncBusy = false; return v; });
+  }
+
+  function schedulePush(){
+    if(applyingRemote || !session || !cloudReady()) return;
+    localDirtyAt = Date.now();
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function(){
+      if(!session) return;
+      if(JSON.stringify(buildPayload()) === lastPayloadStr) return;
+      pushCloud().catch(function(){ setSync("☁️ 上传失败，稍后重试"); });
+    }, 1500);
+  }
+
+  function snapshotAnon(){
+    if(loadJSON(ANON_KEY, null)) return;
+    var snap = {
+      cfg: loadJSON(LS_CFG, null), todos: loadJSON(LS_TODO, null),
+      log: loadJSON(LS_LOG, null), health: loadJSON(LS_HEALTH, null),
+      slack: loadJSON("cow_horse_slack_v1", null)
+    };
+    var has = snap.cfg || (Array.isArray(snap.todos) && snap.todos.length) ||
+              snap.health || snap.log || typeof snap.slack === "number";
+    if(!has) return;
+    saveJSON(ANON_KEY, snap, true);
+  }
+
+  function paintAll(){
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+  }
+
+  function resetLocal(){
+    applyingRemote = true;
+    try{
+      cfg = Object.assign({}, DEFAULTS);
+      saveJSON(LS_CFG, cfg, true);
+      todos = [];
+      saveJSON(LS_TODO, todos, true);
+      log = { date:todayStr(), workSec:0, slackSec:0, mode:"work" };
+      saveJSON(LS_LOG, log, true);
+      health = { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
+      saveJSON(LS_HEALTH, health, true);
+      slackCount = 0;
+      saveJSON("cow_horse_slack_v1", slackCount, true);
+      paintAll();
+    }finally{ applyingRemote = false; }
+  }
+
+  function restoreAnon(){
+    var snap = loadJSON(ANON_KEY, null);
+    if(!snap){ resetLocal(); return; }
+    applyingRemote = true;
+    try{
+      cfg = snap.cfg ? Object.assign({}, DEFAULTS, snap.cfg) : Object.assign({}, DEFAULTS);
+      saveJSON(LS_CFG, cfg, true);
+
+      todos = Array.isArray(snap.todos) ? snap.todos : [];
+      saveJSON(LS_TODO, todos, true);
+
+      log = (snap.log && snap.log.date === todayStr())
+        ? snap.log : { date:todayStr(), workSec:0, slackSec:0, mode:"work" };
+      saveJSON(LS_LOG, log, true);
+
+      health = (snap.health && snap.health.date === todayStr())
+        ? snap.health : { date:todayStr(), foods:[], ex:[], water:0, steps:0 };
+      saveJSON(LS_HEALTH, health, true);
+
+      slackCount = (typeof snap.slack === "number") ? snap.slack : 0;
+      saveJSON("cow_horse_slack_v1", slackCount, true);
+
+      paintAll();
+    }finally{ applyingRemote = false; }
+  }
+
+  function renderAcct(){
+    var btn = document.getElementById("btnAcct");
+    var nm = document.getElementById("acctName");
+    if(!btn || !nm) return;
+    if(session){
+      btn.classList.add("logged");
+      nm.textContent = session.email ? session.email.split("@")[0] : "已登录";
+      btn.querySelector(".ico").textContent = "☁️";
+    }else{
+      btn.classList.remove("logged");
+      nm.textContent = "登录";
+      btn.querySelector(".ico").textContent = "👤";
+      setSync("");
+      var st = document.getElementById("authStatus");
+      if(st) st.textContent = "未登录";
+    }
+  }
+
+  function showAuth(){
+    var dlg = document.getElementById("dialogAuth");
+    document.getElementById("authLogged").style.display = session ? "block" : "none";
+    document.getElementById("authLogin").style.display  = session ? "none" : "block";
+    document.getElementById("sbUrl").value = cloud.url || "";
+    document.getElementById("sbKey").value = cloud.key || "";
+    if(session){
+      document.getElementById("authEmail").textContent = session.email || session.uid;
+      document.getElementById("authStatus").textContent = "已登录 · 数据自动同步";
+    }
+    if(!dlg.open) dlg.showModal();
+  }
+
+  var authMsg = function(text, ok){
+    var el = document.getElementById("authMsg");
+    el.textContent = text || "";
+    el.classList.toggle("ok", !!ok);
+  };
+  var cloudMsg = function(text, ok){
+    var el = document.getElementById("cloudMsg");
+    el.textContent = text || "";
+    el.classList.toggle("ok", !!ok);
+  };
+
+  var SQL_TEXT = [
+    "create table if not exists public.cow_horse_state (",
+    "  user_id uuid primary key references auth.users(id) on delete cascade,",
+    "  payload jsonb not null default '{}'::jsonb,",
+    "  updated_at timestamptz not null default now()",
+    ");",
+    "alter table public.cow_horse_state enable row level security;",
+    "create policy \"own_select\" on public.cow_horse_state for select using (auth.uid() = user_id);",
+    "create policy \"own_insert\" on public.cow_horse_state for insert with check (auth.uid() = user_id);",
+    "create policy \"own_update\" on public.cow_horse_state for update using (auth.uid() = user_id) with check (auth.uid() = user_id);"
+  ].join("\n");
+
+  document.getElementById("btnAcct").onclick = showAuth;
+  document.getElementById("btnCloseAuth").onclick = function(){ document.getElementById("dialogAuth").close(); };
+  document.getElementById("btnCloseAuth2").onclick = function(){ document.getElementById("dialogAuth").close(); };
+
+  document.getElementById("btnSaveCloud").onclick = function(){
+    var u = document.getElementById("sbUrl").value.trim();
+    var k = document.getElementById("sbKey").value.trim();
+    if(!/^https?:\/\//.test(u)){ cloudMsg("地址要以 https:// 开头，填 Supabase 的 Project URL"); return; }
+    if(k.length < 30){ cloudMsg("anon key 看起来太短了，请完整复制"); return; }
+    cloud = { url:u, key:k };
+    saveJSON(CLOUD_CFG_KEY, cloud, true);
+    cloudMsg("云端配置已保存 ✓", true);
+  };
+
+  document.getElementById("btnSql").onclick = function(){
+    var w = document.getElementById("sqlWrap");
+    var show = w.style.display === "none";
+    w.style.display = show ? "block" : "none";
+    if(show) document.getElementById("sqlBox").value = SQL_TEXT;
+  };
+
+  document.getElementById("btnCopySql").onclick = function(){
+    var box = document.getElementById("sqlBox");
+    box.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    if(navigator.clipboard) navigator.clipboard.writeText(box.value).catch(function(){});
+    cloudMsg("SQL 已复制，去 Supabase → SQL Editor 粘贴执行", true);
+  };
+
+  function doAuth(kind){
+    if(!cloudReady()){ authMsg("请先完成 ① 的云端配置"); return; }
+    var email = document.getElementById("authEmailIn").value.trim();
+    var pwd = document.getElementById("authPwdIn").value;
+    if(!email || email.indexOf("@") < 0){ authMsg("请填写有效邮箱"); return; }
+    if(!pwd || pwd.length < 6){ authMsg("密码至少 6 位"); return; }
+    authMsg(kind === "login" ? "登录中…" : "注册中…");
+
+    var path = kind === "login" ? "token?grant_type=password" : "signup";
+    req(baseUrl() + "/auth/v1/" + path, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", apikey: cloud.key },
+      body: JSON.stringify({ email:email, password:pwd })
+    }).then(function(r){
+      return r.json().then(function(j){
+        if(!r.ok) throw new Error(j.error_description || j.msg || j.error || "请求失败");
+        if(kind === "signup" && !j.access_token){
+          authMsg("注册成功，请到邮箱点击确认链接后再登录（或在 Supabase 后台关闭邮箱验证）", true);
+          return;
+        }
+        snapshotAnon();
+        saveSession(j.user ? j : { user:j.user, access_token:j.access_token, refresh_token:j.refresh_token, expires_in:j.expires_in });
+        authMsg("登录成功，正在拉取云端数据…", true);
+        renderAcct();
+        localDirtyAt = 0;
+        return syncNow({ force:false }).then(function(){
+          showAuth();
+          authMsg("已同步 ✓", true);
+        });
+      });
+    }).catch(function(e){
+      authMsg(e && e.message ? e.message : "网络异常，请检查云端配置");
+    });
+  }
+
+  document.getElementById("btnLogin").onclick = function(){ doAuth("login"); };
+  document.getElementById("btnSignup").onclick = function(){ doAuth("signup"); };
+
+  document.getElementById("btnSyncNow").onclick = function(){
+    setSync("☁️ 同步中…", "同步中…");
+    syncNow({ force:false }).then(function(ok){
+      if(ok) setSync("☁️ 已同步 " + timeStr(), "已同步 · " + timeStr());
+    });
+  };
+
+  document.getElementById("btnLogout").onclick = function(){
+    clearSession();
+    restoreAnon();
+    renderAcct();
+    document.getElementById("dialogAuth").close();
+    flashSaved();
+  };
+
   /* ---------- 启动 ---------- */
   (function checkStorage(){
     try{
@@ -1082,6 +1539,23 @@
     }
   })();
   renderSavedState();
+
+  /* 账号初始化 */
+  renderAcct();
+  if(session && cloudReady()){
+    setSync("☁️ 同步中…");
+    syncNow({ force:false });
+  }else if(session && !cloudReady()){
+    setSync("☁️ 云端配置缺失，仅在本地保存");
+  }
+  setInterval(function(){
+    if(session && cloudReady() && document.visibilityState === "visible"){
+      if(JSON.stringify(buildPayload()) !== lastPayloadStr) syncNow({ force:false });
+    }
+  }, 45000);
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible" && session && cloudReady()) syncNow({ force:false });
+  });
 
   fillSelect(document.getElementById("foodSel"), FOOD_DB);
   fillSelect(document.getElementById("exSel"), EX_DB);
