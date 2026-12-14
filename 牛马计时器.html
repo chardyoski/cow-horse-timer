@@ -748,7 +748,7 @@
   var RING_LEN = 2 * Math.PI * 84; // 527.8
   var ring = document.getElementById("ring");
 
-  function tick(){
+  function tick(noCount){
     var now = new Date();
     var nowMin = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
     var startMin = toMin(cfg.workStart);
@@ -769,10 +769,17 @@
       label = "距离上班"; roleEmoji = "😴";
       progress = 0;
     } else if(nowMin < endMin){
-      // 工作时段内
-      if(log.mode === "slack"){ log.slackSec++; label = "正在摸鱼中"; roleEmoji = "🐟"; }
-      else { log.workSec++; label = "正在搬砖中"; roleEmoji = "🐰"; }
-      saveJSON(LS_LOG, log, true);
+      // 工作时段内：按真实时间差累加，多个标签页同时打开也不会重复计数
+      if(log.mode === "slack"){ label = "正在摸鱼中"; roleEmoji = "🐟"; }
+      else { label = "正在搬砖中"; roleEmoji = "🐰"; }
+      if(!noCount){
+        var lastAt = +log.lastTickAt || (Date.now() - 1000);
+        var delta = Math.min(6, Math.max(0, (Date.now() - lastAt) / 1000));
+        log.lastTickAt = Date.now();
+        if(log.mode === "slack") log.slackSec += delta;
+        else log.workSec += delta;
+        saveJSON(LS_LOG, log, true);
+      }
       target = new Date(now);
       var ep = cfg.workEnd.split(":");
       target.setHours(+ep[0], +ep[1], 0, 0);
@@ -1150,7 +1157,7 @@
     if(data.health && typeof data.health === "object"){ health = data.health; saveJSON(LS_HEALTH, health, true); }
     if(typeof data.slackCount === "number"){ slackCount = data.slackCount; saveJSON("cow_horse_slack_v1", slackCount, true); }
 
-    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
     flashSaved();
     alert("导入完成，数据已覆盖为备份内容");
   };
@@ -1167,7 +1174,7 @@
     if(h && typeof h === "object") health = h;
     var sc = loadJSON("cow_horse_slack_v1", slackCount);
     if(typeof sc === "number") slackCount = sc;
-    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
   });
 
   /* ================= 云端账号与同步 ================= */
@@ -1348,7 +1355,7 @@
   }
 
   function paintAll(){
-    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick();
+    renderTodos(); renderSlackCount(); renderMode(); renderHealth(); tick(true);
   }
 
   function resetLocal(){
