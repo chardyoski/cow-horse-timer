@@ -665,7 +665,7 @@
   function saveJSON(key, val, silent){
     try{
       localStorage.setItem(key, JSON.stringify(val));
-      localStorage.setItem(LS_SAVE_TS, String(Date.now()));
+      if(!silent) localStorage.setItem(LS_SAVE_TS, String(Date.now()));
       storageOK = true;
       document.getElementById("warnBar").classList.remove("show");
       renderSavedState();
