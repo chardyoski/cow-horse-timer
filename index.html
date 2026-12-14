@@ -1175,7 +1175,10 @@
   var SESSION_KEY   = "cow_horse_session";
   var ANON_KEY      = "cow_horse_anon_snapshot";
 
-  var cloud = loadJSON(CLOUD_CFG_KEY, { url:"", key:"" });
+  var cloud = loadJSON(CLOUD_CFG_KEY, {
+    url: "https://tyxgrzwqeininvtexwfr.supabase.co",
+    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5eGdyendxZWluaW52dGV4d2ZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTI2NjMsImV4cCI6MjExMjc2ODY2M30.gYwHVi_nJYqS-iXnFeGxXNUOZwhcd9_ATqniQL3b45o"
+  });
   var session = loadJSON(SESSION_KEY, null);
   var localDirtyAt = 0;
   var lastPayloadStr = "";
@@ -1442,7 +1445,8 @@
     "alter table public.cow_horse_state enable row level security;",
     "create policy \"own_select\" on public.cow_horse_state for select using (auth.uid() = user_id);",
     "create policy \"own_insert\" on public.cow_horse_state for insert with check (auth.uid() = user_id);",
-    "create policy \"own_update\" on public.cow_horse_state for update using (auth.uid() = user_id) with check (auth.uid() = user_id);"
+    "create policy \"own_update\" on public.cow_horse_state for update using (auth.uid() = user_id) with check (auth.uid() = user_id);",
+    "grant select, insert, update on public.cow_horse_state to authenticated;"
   ].join("\n");
 
   document.getElementById("btnAcct").onclick = showAuth;
